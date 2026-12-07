@@ -100,7 +100,7 @@ jobs:
           loongarch64-linux-gnu-gcc /tmp/t.c -o /tmp/t && file /tmp/t
 
       - name: Apply loongarch64 patch
-        run: git -C src/lwjgl3 apply patches/lwjgl3-loongarch64.patch
+        run: git -C src/lwjgl3 apply "$PWD/patches/lwjgl3-loongarch64.patch"
 
       - name: Build libffi for loongarch64
         run: |
