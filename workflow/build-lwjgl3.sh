@@ -32,6 +32,10 @@ if [ ! -d "$NATIVE_DIR" ]; then
   exit 1
 fi
 
+# 只发布 Minecraft 用得到的 5 个模块，其余 binding 即使编出来也不打包
+SHIP="${SHIP:-lwjgl lwjgl-glfw lwjgl-openal lwjgl-opengl lwjgl-stb}"
+shipped() { case " $SHIP " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+
 # natives 按文件名映射模块：liblwjgl.so -> lwjgl, liblwjgl_stb.so -> lwjgl-stb,
 # libglfw.so -> lwjgl-glfw, libopenal.so -> lwjgl-openal（jar 内库文件平铺在根目录）
 shopt -s globstar nullglob
@@ -45,6 +49,7 @@ while IFS= read -r so; do
     glfw|openal)  lib="lwjgl-${name}" ;;
     *) continue ;;
   esac
+  shipped "$lib" || continue
 
   out="$ROOT/publish/${lib}/${OUT_ARCH}"
   mkdir -p "$out"
@@ -64,6 +69,8 @@ for dir in "$ROOT"/src/lwjgl3/bin/classes/lwjgl/*/; do
     core) lib=lwjgl ;;
     *)    lib="lwjgl-${module}" ;;
   esac
+  shipped "$lib" || continue
+  [ -n "$(find "$dir" -name '*.class' -print -quit)" ] || continue
   out="$ROOT/publish/${lib}/java"
   mkdir -p "$out"
   ( cd "$dir" && jar cfm "$out/${lib}.jar" "$ROOT/jar-manifest.txt" . )
