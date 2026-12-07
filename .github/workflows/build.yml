@@ -146,6 +146,7 @@ jobs:
             -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=loongarch64 \
             -DCMAKE_C_COMPILER=loongarch64-linux-gnu-gcc $X11_ARGS \
             -DGLFW_BUILD_EXAMPLES=OFF -DGLFW_BUILD_TESTS=OFF -DGLFW_BUILD_DOCS=OFF \
+            -DBUILD_SHARED_LIBS=ON -DGLFW_BUILD_SHARED_LIBRARY=ON \
             -DGLFW_BUILD_WAYLAND=OFF -DGLFW_BUILD_X11=ON
           cmake --build glfw-build -j"$(nproc)"
 
