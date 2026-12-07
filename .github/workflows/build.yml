@@ -193,3 +193,26 @@ jobs:
           name: natives-linux-loongarch64
           path: publish/
           if-no-files-found: error
+
+  # 汇总所有平台的产物，生成 publish/manifest.json（Minecraft 的 libraries 格式）
+  manifest:
+    name: manifest
+    needs: [lwjgl3-natives, lwjgl3-natives-loongarch64]
+    if: always() && !cancelled()
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: publish
+          merge-multiple: true
+
+      - name: Generate manifest
+        run: bash workflow/manifest.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manifest
+          path: publish/manifest.json
+          if-no-files-found: error
