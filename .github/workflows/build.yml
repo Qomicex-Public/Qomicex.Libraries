@@ -104,14 +104,26 @@ jobs:
 
       - name: Build libffi for loongarch64
         run: |
-          curl -sL -o libffi.tgz https://github.com/libffi/libffi/releases/download/v3.4.6/libffi-3.4.6.tar.gz
+          # 版本必须与 LWJGL vendored 的 ffi.h 一致（FFI_VERSION_STRING 是 3.8.0）
+          curl -sL -o libffi.tgz https://github.com/libffi/libffi/releases/download/v3.8.0/libffi-3.8.0.tar.gz
           tar xzf libffi.tgz
-          cd libffi-3.4.6
+          cd libffi-3.8.0
           ./configure --host=loongarch64-linux-gnu CC=loongarch64-linux-gnu-gcc \
             --disable-shared --enable-static --prefix="$PWD/../libffi-out"
           make -j"$(nproc)"
           make install
           ls -l ../libffi-out/lib
+
+      - name: Build libGL link stub
+        run: |
+          # 交叉环境没有 libGL.so.1（运行时由驱动提供），链接器需要它来满足 -Wl,--no-undefined
+          mkdir -p glstub
+          printf '%s\n' \
+            'void *glXGetProcAddress(const unsigned char *n) { (void)n; return 0; }' \
+            'void *glXGetProcAddressARB(const unsigned char *n) { (void)n; return 0; }' \
+            > glstub/gl.c
+          loongarch64-linux-gnu-gcc -shared -fPIC -Wl,-soname,libGL.so.1 -o glstub/libGL.so.1 glstub/gl.c
+          file glstub/libGL.so.1
 
       - name: Stage dependencies for offline build
         run: |
@@ -125,6 +137,7 @@ jobs:
           LWJGL_BUILD_OFFLINE: 'true'
         run: |
           KEEP="egl opengl stb vulkan" \
+          ANT_EXTRA="-Dgcc.libpath.opengl=$PWD/glstub" \
           PLATFORM=linux PLATFORM_ARCH=loongarch64 OUT_ARCH=linux-loongarch64 \
           bash workflow/build-lwjgl3.sh
           file src/lwjgl3/bin/libs/native/linux/loongarch64/*/lib*.so || true
