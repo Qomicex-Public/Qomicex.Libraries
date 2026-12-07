@@ -143,7 +143,7 @@ jobs:
 
           git clone --depth 1 https://github.com/LWJGL-CI/glfw.git glfw-src
           cmake -S glfw-src -B glfw-build \
-            -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=loongarch64 \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=loongarch64 \
             -DCMAKE_C_COMPILER=loongarch64-linux-gnu-gcc $X11_ARGS \
             -DGLFW_BUILD_EXAMPLES=OFF -DGLFW_BUILD_TESTS=OFF -DGLFW_BUILD_DOCS=OFF \
             -DBUILD_SHARED_LIBS=ON -DGLFW_BUILD_SHARED_LIBRARY=ON \
@@ -156,7 +156,7 @@ jobs:
 
           git clone --depth 1 https://github.com/LWJGL-CI/openal-soft.git openal-src
           cmake -S openal-src -B openal-build \
-            -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=loongarch64 \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=loongarch64 \
             -DCMAKE_C_COMPILER=loongarch64-linux-gnu-gcc \
             -DCMAKE_CXX_COMPILER=loongarch64-linux-gnu-g++ \
             -DALSA_INCLUDE_DIR=/usr/include -DALSA_LIBRARY="$PWD/glstub/libasound.so" \
@@ -171,9 +171,11 @@ jobs:
           NATIVES=src/lwjgl3/bin/libs/native/linux/loongarch64
           mkdir -p "$NATIVES/org/lwjgl" "$NATIVES/org/lwjgl/glfw" "$NATIVES/org/lwjgl/openal"
           cp libffi-out/lib/libffi.a "$NATIVES/org/lwjgl/libffi.a"
-          cp "$(find glfw-build -name 'libglfw.so*' -type f | head -1)" "$NATIVES/org/lwjgl/glfw/libglfw.so"
-          cp "$(find openal-build -name 'libopenal.so*' -type f | head -1)" "$NATIVES/org/lwjgl/openal/libopenal.so"
-          file "$NATIVES/org/lwjgl/glfw/libglfw.so" "$NATIVES/org/lwjgl/openal/libopenal.so"
+          cp "$(find glfw-build -name 'libglfw.so.*' -type f | head -1)" "$NATIVES/org/lwjgl/glfw/libglfw.so"
+          cp "$(find openal-build -name 'libopenal.so.*.*' -type f | head -1)" "$NATIVES/org/lwjgl/openal/libopenal.so"
+          loongarch64-linux-gnu-strip --strip-unneeded \
+            "$NATIVES/org/lwjgl/glfw/libglfw.so" "$NATIVES/org/lwjgl/openal/libopenal.so"
+          ls -l "$NATIVES/org/lwjgl/glfw" "$NATIVES/org/lwjgl/openal"
 
       - name: Build and publish
         env:
