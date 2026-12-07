@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# 编译 LWJGL3 原生库并发布到 publish/<lib>/<arch>/。
+# 编译 LWJGL3 原生库 + Java 类，按 Minecraft 的 libraries 布局发布。
 # 用法: PLATFORM=linux PLATFORM_ARCH=x64 OUT_ARCH=linux-x64 bash workflow/build-lwjgl3.sh
+# 产物: publish/<artifactId>/<version>/<artifactId>-<version>.jar
 set -euo pipefail
 
 PLATFORM="${PLATFORM:-linux}"
@@ -10,7 +11,7 @@ EXT="${EXT:-so}"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
-# Minecraft 需要 core + 这 4 个 binding，其余全部关掉：少下几十个上游库，构建从小时级降到分钟级。
+# Minecraft 需要 core + 这 4 个 binding；egl/vulkan 是 glfw 模板的编译依赖，必须一起开。
 # shortcut: 手写白名单，MC 换 binding 时要同步改。
 KEEP="${KEEP:-egl glfw openal opengl stb vulkan}"
 ALL="assimp bgfx egl fmod freetype harfbuzz hwloc jawt jemalloc ktx llvm lmdb lz4 meshoptimizer mimalloc msdfgen nanovg nfd nuklear odbc opencl opengles openxr opus par renderdoc rpmalloc sdl shaderc spng spvc tinyexr tinyfd vulkan xxhash yoga zstd"
@@ -25,14 +26,7 @@ cd "$ROOT/src/lwjgl3"
 env -u LWJGL_BUILD_OFFLINE ant -emacs "${FLAGS[@]}" compile-templates
 ant -emacs "${FLAGS[@]}" compile-native ${ANT_EXTRA:-}
 
-NATIVE_DIR="$ROOT/src/lwjgl3/bin/libs/native/${PLATFORM}/${PLATFORM_ARCH}"
-if [ ! -d "$NATIVE_DIR" ]; then
-  echo "::error::未生成原生库: $NATIVE_DIR"
-  ls -R "$ROOT/src/lwjgl3/bin/libs/native" || true
-  exit 1
-fi
-
-# 只发布 Minecraft 用得到的 5 个模块，其余 binding 即使编出来也不打包
+# 只发布 Minecraft 用得到的 5 个模块
 SHIP="${SHIP:-lwjgl lwjgl-glfw lwjgl-openal lwjgl-opengl lwjgl-stb}"
 shipped() { case " $SHIP " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
@@ -44,6 +38,16 @@ title_for() {
     lwjgl-openal) echo "OpenAL" ;;
     lwjgl-opengl) echo "OpenGL" ;;
     lwjgl-stb)    echo "stb" ;;
+  esac
+}
+# 模块 -> natives jar 里的库文件名（不含 lib 前缀/扩展名）
+native_name_for() {
+  case "$1" in
+    lwjgl)        echo "lwjgl" ;;
+    lwjgl-glfw)   echo "glfw" ;;
+    lwjgl-openal) echo "openal" ;;
+    lwjgl-opengl) echo "lwjgl_opengl" ;;
+    lwjgl-stb)    echo "lwjgl_stb" ;;
   esac
 }
 gitrev() { git -c safe.directory='*' -C "$1" rev-parse HEAD 2>/dev/null || echo unknown; }
@@ -58,18 +62,19 @@ rev_for() {
 sha1_of() {
   if command -v sha1sum >/dev/null 2>&1; then sha1sum "$1" | cut -d' ' -f1; else sha1 -q "$1"; fi
 }
-LWJGL_VERSION="$(sed -n 's/^lwjglVersion=//p' "$ROOT/src/lwjgl3/gradle.properties" | head -1)"
-LWJGL_REV="$(gitrev "$ROOT/src/lwjgl3" | cut -c1-7)"
+
+LIB_VERSION="$(sed -n 's/^lwjglVersion=//p' "$ROOT/src/lwjgl3/gradle.properties" | head -1)"
+LIB_REV="$(gitrev "$ROOT/src/lwjgl3" | cut -c1-7)"
 
 manifest_for() {  # $1=lib $2=classifier（空表示 Java jar）
   local lib="$1" classifier="${2:-}"
   {
     echo "Manifest-Version: 1.0"
     echo "Specification-Title: Lightweight Java Game Library - $(title_for "$lib")"
-    echo "Specification-Version: $LWJGL_VERSION"
+    echo "Specification-Version: $LIB_VERSION"
     echo "Specification-Vendor: lwjgl.org"
     echo "Implementation-Title: $lib"
-    echo "Implementation-Version: build $LWJGL_REV"
+    echo "Implementation-Version: build $LIB_REV"
     echo "Implementation-Vendor: lwjgl.org"
     echo "Multi-Release: true"
     [ -z "$classifier" ] || echo "LWJGL-Platform: $classifier"
@@ -77,8 +82,15 @@ manifest_for() {  # $1=lib $2=classifier（空表示 Java jar）
   } > "$ROOT/jar-manifest.txt"
 }
 
-# natives 按文件名映射模块：liblwjgl.so -> lwjgl, liblwjgl_stb.so -> lwjgl-stb,
-# libglfw.so -> lwjgl-glfw, libopenal.so -> lwjgl-openal（jar 内库文件平铺在根目录）
+NATIVE_DIR="$ROOT/src/lwjgl3/bin/libs/native/${PLATFORM}/${PLATFORM_ARCH}"
+if [ ! -d "$NATIVE_DIR" ]; then
+  echo "::error::未生成原生库: $NATIVE_DIR"
+  ls -R "$ROOT/src/lwjgl3/bin/libs/native" || true
+  exit 1
+fi
+
+# natives：liblwjgl.so -> lwjgl, liblwjgl_stb.so -> lwjgl-stb, libglfw.so -> lwjgl-glfw,
+# 库文件平铺在 jar 根目录，旁边是 .sha1 / .git，与官方 natives jar 一致
 shopt -s globstar nullglob
 found=0
 while IFS= read -r so; do
@@ -92,23 +104,23 @@ while IFS= read -r so; do
   esac
   shipped "$lib" || continue
 
-  out="$ROOT/publish/${lib}/${OUT_ARCH}"
-  mkdir -p "$out"
   libfile="$(basename "$so")"
+  artifact="${lib}-natives-${OUT_ARCH}"
+  out="$ROOT/publish/${artifact}/${LIB_VERSION}"
+  mkdir -p "$out"
   manifest_for "$lib" "$OUT_ARCH"
   ( cd "$(dirname "$so")" \
     && sha1_of "$libfile" > "$libfile.sha1" \
     && rev_for "$lib" > "$libfile.git" \
-    && jar cfm "$out/${lib}-natives-${OUT_ARCH}.jar" "$ROOT/jar-manifest.txt" \
+    && jar cfm "$out/${artifact}-${LIB_VERSION}.jar" "$ROOT/jar-manifest.txt" \
          "$libfile" "$libfile.sha1" "$libfile.git" )
-  echo "published ${lib}/${OUT_ARCH} <- ${libfile} (+.sha1 +.git)"
+  echo "published ${artifact}/${LIB_VERSION} <- ${libfile} (+.sha1 +.git)"
   found=$((found + 1))
 done < <(find "$NATIVE_DIR" -name "lib*.$EXT" -type f)
 
 [ "$found" -gt 0 ] || { echo "::error::没找到任何 lib*.$EXT"; exit 1; }
 
-# Java jar 与架构无关，发布到 publish/<lib>/java/。
-# 主 jar 里也带一份 natives 的 .sha1（与官方 jar 一致），供加载器校验。
+# Java jar 与架构无关；主 jar 根部也带一份 natives 的 .sha1（官方 jar 就是这个结构）
 for dir in "$ROOT"/src/lwjgl3/bin/classes/lwjgl/*/; do
   module="$(basename "$dir")"
   case "$module" in
@@ -117,14 +129,16 @@ for dir in "$ROOT"/src/lwjgl3/bin/classes/lwjgl/*/; do
   esac
   shipped "$lib" || continue
   [ -n "$(find "$dir" -name '*.class' -print -quit)" ] || continue
-  out="$ROOT/publish/${lib}/java"
+
+  out="$ROOT/publish/${lib}/${LIB_VERSION}"
   mkdir -p "$out"
   manifest_for "$lib"
-  for sha in "$ROOT/publish/${lib}/${OUT_ARCH}"/*."$EXT".sha1; do
-    [ -e "$sha" ] && cp "$sha" "$dir/"
-  done
-  ( cd "$dir" && jar cfm "$out/${lib}.jar" "$ROOT/jar-manifest.txt" . )
-  rm -f "$dir"/*."$EXT".sha1
-  echo "published ${lib}/java <- $(find "$dir" -name '*.class' | wc -l) classes"
+  sha="$(find "$NATIVE_DIR" -name "lib$(native_name_for "$lib").$EXT.sha1" | head -1)"
+  if [ -n "$sha" ]; then
+    cp "$sha" "$dir/"
+  fi
+  ( cd "$dir" && jar cfm "$out/${lib}-${LIB_VERSION}.jar" "$ROOT/jar-manifest.txt" . )
+  [ -z "$sha" ] || rm -f "$dir/$(basename "$sha")"
+  echo "published ${lib}/${LIB_VERSION} <- $(find "$dir" -name '*.class' | wc -l) classes"
 done
 rm -f "$ROOT/jar-manifest.txt"
