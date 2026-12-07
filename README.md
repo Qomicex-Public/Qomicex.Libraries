@@ -14,8 +14,9 @@ Qomicex 公共库集合，以及为特殊平台（loongarch64 / FreeBSD / Androi
 ## 产物布局
 
 ```
-publish/lwjgl/linux-loongarch64/lwjgl-natives-linux-loongarch64.jar
+publish/lwjgl/linux-loongarch64/lwjgl-natives-linux-loongarch64.jar   # 原生库
 publish/lwjgl-glfw/linux-loongarch64/lwjgl-glfw-natives-linux-loongarch64.jar
+publish/lwjgl/java/lwjgl.jar                                          # Java 类（与架构无关）
 ```
 
 每个 jar 内是平铺的 `lib*.so`，与上游 natives jar 结构一致，启动器按 arch 取对应目录即可。

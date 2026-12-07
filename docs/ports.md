@@ -29,13 +29,19 @@
 
 ### 产物
 
-`publish/<lib>/linux-loongarch64/<lib>-natives-linux-loongarch64.jar`，jar 内是平铺的 `lib*.so`：
+`publish/<lib>/<arch>/`（natives）与 `publish/<lib>/java/`（与架构无关的 Java jar）：
 
-- `lwjgl` → `liblwjgl.so`（含 libffi）
-- `lwjgl-glfw` → `libglfw.so`
-- `lwjgl-openal` → `libopenal.so`
-- `lwjgl-opengl` → `liblwjgl_opengl.so`
-- `lwjgl-stb` → `liblwjgl_stb.so`
+```
+publish/lwjgl/linux-loongarch64/lwjgl-natives-linux-loongarch64.jar   liblwjgl.so（含 libffi）
+publish/lwjgl-glfw/linux-loongarch64/...                              libglfw.so
+publish/lwjgl-openal/linux-loongarch64/...                            libopenal.so
+publish/lwjgl-opengl/linux-loongarch64/...                            liblwjgl_opengl.so
+publish/lwjgl-stb/linux-loongarch64/...                               liblwjgl_stb.so
+publish/<lib>/java/<lib>.jar                                          对应的 Java 类
+```
+
+- `SHIP` 变量控制发布哪几个模块（默认上面 5 个），其余 binding 即使编出来也不打包。
+- Java jar 由 `bin/classes/lwjgl/*` 直接打包，**只含 Java 8 变体类**：没有 `META-INF/versions/*` 的多版本类，所以 FFM 内存后端不可用，运行时走 Unsafe/JNI。MC 在 Java 8–21 上没问题；Java 24+ 若禁用 Unsafe 会失效。
 
 ### 未验证
 
