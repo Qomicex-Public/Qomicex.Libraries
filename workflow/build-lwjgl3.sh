@@ -31,19 +31,25 @@ if [ ! -d "$NATIVE_DIR" ]; then
   exit 1
 fi
 
-# 每个模块一个 natives jar，库文件平铺在 jar 根目录（LWJGL 加载器按根目录查找）
-for dir in "$NATIVE_DIR"/*/; do
-  module="$(basename "$dir")"
-  case "$module" in
-    lwjgl) lib="lwjgl" ;;
-    *) lib="lwjgl-${module}" ;;
+# natives 按文件名映射模块：liblwjgl.so -> lwjgl, liblwjgl_stb.so -> lwjgl-stb,
+# libglfw.so -> lwjgl-glfw, libopenal.so -> lwjgl-openal（jar 内库文件平铺在根目录）
+shopt -s globstar nullglob
+found=0
+while IFS= read -r so; do
+  name="$(basename "$so" ".$EXT")"
+  name="${name#lib}"
+  case "$name" in
+    lwjgl)        lib=lwjgl ;;
+    lwjgl_*)      lib="lwjgl-${name#lwjgl_}" ;;
+    glfw|openal)  lib="lwjgl-${name}" ;;
+    *) continue ;;
   esac
-  shopt -s nullglob
-  libs=("$dir"*."$EXT")
-  [ ${#libs[@]} -gt 0 ] || continue
 
   out="$ROOT/publish/${lib}/${OUT_ARCH}"
   mkdir -p "$out"
-  ( cd "$dir" && jar cfM "$out/${lib}-natives-${OUT_ARCH}.jar" *."$EXT" )
-  echo "published ${lib}/${OUT_ARCH} <- ${#libs[@]} file(s)"
-done
+  ( cd "$(dirname "$so")" && jar cfM "$out/${lib}-natives-${OUT_ARCH}.jar" "$(basename "$so")" )
+  echo "published ${lib}/${OUT_ARCH} <- $(basename "$so")"
+  found=$((found + 1))
+done < <(find "$NATIVE_DIR" -name "lib*.$EXT" -type f)
+
+[ "$found" -gt 0 ] || { echo "::error::没找到任何 lib*.$EXT"; exit 1; }

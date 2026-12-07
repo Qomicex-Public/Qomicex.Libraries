@@ -13,23 +13,22 @@
 
 ## loongarch64 移植点（lwjgl3）
 
-补丁不能直接改 submodule，用 `patches/` 里的补丁在 CI 里 `git apply`。
+已落地的补丁：`patches/lwjgl3-loongarch64.patch`（CI 里 `git apply` 到 submodule，不改上游）。
 
-1. `config/linux/build.xml:8-12` — 加三元组 `loongarch64-linux-gnu`。
-2. `config/linux/build.xml:41-44` — 加编译目标参数 `-march=loongarch64 -mabi=lp64d`（3A5000 可 `-march=la464`）。
-3. `config/linux/build.xml:182-189` — 加 `-I${src.main.rel}/libffi/loongarch64` 与 `-DLOONGARCH64`。
-4. `modules/lwjgl/core/src/main/c/libffi/loongarch64/` — **缺目录，必须 vendor** libffi 3.4.6 的 `src/loongarch64/{ffi.c,ffitarget.h,internal.h,sysv.S}`。
-5. `build.xml:1314-1346` — 加 `<natives-jar platform="linux-loongarch64" path="linux/loongarch64" type="so">`，否则不会产出 natives jar。
-6. `build.gradle.kts:56-67` — `Platforms` 加 `LINUX_LOONGARCH64("natives-loongarch64")`（只影响 gradle 发布，不影响 ant 构建）。
+补丁内容：
 
-风险：OpenAL Soft 没有 loongarch SIMD 分支，走参考 C 实现能编但要实测；GLFW 走 X11 与架构无关，通常直接过。
+1. `config/build-definitions.xml` — 新增 `build.arch.loongarch` 探测、`loongarch64` 归一化，把 loongarch 从 `x64|x86` 分支里排除，并把 `loongarch64` 加进合法 arch 白名单（否则第 87 行直接 fail）。
+2. `config/linux/build.xml` — 三元组 `loongarch64-linux-gnu`、编译参数 `-march=loongarch64 -mabi=lp64d`、libffi 头文件路径。
+3. `modules/lwjgl/core/src/main/c/libffi/loongarch64/ffitarget.h` — vendor 自 libffi 3.4.6，上游只带了 aarch64/arm/ppc64le/riscv64/x86。
 
-## 交叉编译环境
+**关键事实**：LWJGL 的 `glfw` 和 `openal` 模块在仓库里没有 C 源码，`config/linux/build.xml:464,473` 是从 `build.lwjgl.org` **下载预编译的 `libglfw.so` / `libopenal.so`**，`libffi.a` 同理（`:201`）。所以 loongarch64 的这几个库必须另外准备——`workflow/build-lwjgl3-loongarch64.sh` 用发行版（Debian trixie loong64）现成的库顶替，并以 `LWJGL_BUILD_OFFLINE=true` 跳过下载。
 
-Ubuntu 没有 loong64 port 仓库，上游那套 `dpkg --add-architecture` 用不了。两条可行路线：
+仍缺（这些是真缺口，不是配置问题）：
 
-- Debian loong64 交叉 sysroot（`gcc-loongarch64-linux-gnu` + `libc6-dev-loong64-cross`）+ 手工提供 X11/GTK 头文件。
-- QEMU 下跑 loong64 容器原生编译（`--platform linux/loong64`），慢但依赖最好装。
+- GLFW / OpenAL Soft 用的是发行版版本，不是 LWJGL 自带补丁版，行为可能和上游 natives 有差异，需要实测游戏画面与声音。
+- QEMU 下编译未在 loong64 真机验证。
+- FreeBSD arm64 没有构建脚本。
+
 
 ## Minecraft 需要的模块
 

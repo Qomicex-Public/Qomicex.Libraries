@@ -1,0 +1,155 @@
+diff --git a/config/build-definitions.xml b/config/build-definitions.xml
+index a3a6610f3..ac4f8748f 100644
+--- a/config/build-definitions.xml
++++ b/config/build-definitions.xml
+@@ -67,11 +67,18 @@ This script is included in /build.xml and /config/update-dependencies.xml.
+             <contains string="${os.arch}"    substring="riscv"/>
+         </or>
+     </condition>
++    <condition property="build.arch.loongarch" value="true">
++        <or>
++            <contains string="${build.arch}" substring="loongarch"/>
++            <contains string="${os.arch}"    substring="loongarch"/>
++        </or>
++    </condition>
+     <condition property="build.arch.x64|x86" value="true">
+         <and>
+             <not><isset property="build.arch.arm"/></not>
+             <not><isset property="build.arch.ppc"/></not>
+             <not><isset property="build.arch.riscv"/></not>
++            <not><isset property="build.arch.loongarch"/></not>
+         </and>
+     </condition>
+ 
+@@ -80,12 +87,13 @@ This script is included in /build.xml and /config/update-dependencies.xml.
+     <condition property="build.arch" value="arm32"      unless:set="build.arch"><and><isset property="build.arch.arm"/>    <isfalse value="${is64Bit}"/></and></condition>
+     <condition property="build.arch" value="ppc64le"    unless:set="build.arch"><and><isset property="build.arch.ppc"/>    <istrue  value="${is64Bit}"/></and></condition>
+     <condition property="build.arch" value="riscv64"    unless:set="build.arch"><and><isset property="build.arch.riscv"/>  <istrue  value="${is64Bit}"/></and></condition>
++    <condition property="build.arch" value="loongarch64" unless:set="build.arch"><and><isset property="build.arch.loongarch"/><istrue value="${is64Bit}"/></and></condition>
+     <condition property="build.arch" value="x64"        unless:set="build.arch"><and><isset property="build.arch.x64|x86"/><istrue  value="${is64Bit}"/></and></condition>
+     <condition property="build.arch" value="x86"        unless:set="build.arch"><and><isset property="build.arch.x64|x86"/><isfalse value="${is64Bit}"/></and></condition>
+     <property      name="build.arch" value="${os.arch}" unless:set="build.arch"/>
+ 
+-    <fail message="Invalid or unsupported build architecture: ${build.arch}. Supported: x64, x86, arm64, arm32, ppc64le, riscv64">
+-        <condition><not><matches string="${build.arch}" pattern="^(x64|x86|arm64|arm32|ppc64le|riscv64)$"/></not></condition>
++    <fail message="Invalid or unsupported build architecture: ${build.arch}. Supported: x64, x86, arm64, arm32, ppc64le, riscv64, loongarch64">
++        <condition><not><matches string="${build.arch}" pattern="^(x64|x86|arm64|arm32|ppc64le|riscv64|loongarch64)$"/></not></condition>
+     </fail>
+ 
+     <property name="build.arch.${build.arch}" value="true"/>
+diff --git a/config/linux/build.xml b/config/linux/build.xml
+index 7fb5a3aae..0e9d9e974 100644
+--- a/config/linux/build.xml
++++ b/config/linux/build.xml
+@@ -9,6 +9,7 @@
+     <condition property="linux.triplet" value="aarch64-linux-gnu"><isset property="build.arch.arm64"/></condition>
+     <condition property="linux.triplet" value="powerpc64le-linux-gnu"><isset property="build.arch.ppc64le"/></condition>
+     <condition property="linux.triplet" value="riscv64-linux-gnu"><isset property="build.arch.riscv64"/></condition>
++    <condition property="linux.triplet" value="loongarch64-linux-gnu"><isset property="build.arch.loongarch64"/></condition>
+     <condition property="linux.triplet" value="x86_64-linux-gnu"><isset property="build.arch.x64|x86"/></condition>
+ 
+     <condition property="gcc.prefix" value="${linux.triplet}-" else="">
+@@ -42,6 +43,7 @@
+                 <arg line="-m32 -mfpmath=sse -msse -msse2" if:set="build.arch.x86"/>
+                 <arg line="-mcpu=powerpc64le" if:set="build.arch.ppc64le"/>
+                 <arg line="-march=rv64g" if:set="build.arch.riscv64"/>
++               <arg line="-march=loongarch64 -mabi=lp64d" if:set="build.arch.loongarch64"/>
+                 <arg line="-O3 -flto=auto -fPIC @{flags} -pthread -DNDEBUG -DLWJGL_LINUX -DLWJGL_${build.arch}"/>
+                 <arg line="-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -D_GNU_SOURCE"/>
+                 <arg line="-D_FILE_OFFSET_BITS=64"/>
+@@ -184,6 +186,7 @@
+                 <arg value="-I${src.main.rel}/libffi/arm" if:set="build.arch.arm32"/>
+                 <arg value="-I${src.main.rel}/libffi/ppc64le" if:set="build.arch.ppc64le"/>
+                 <arg value="-I${src.main.rel}/libffi/riscv64" if:set="build.arch.riscv64"/>
++                <arg value="-I${src.main.rel}/libffi/loongarch64" if:set="build.arch.loongarch64"/>
+                 <arg value="-I${src.main.rel}/libffi/x86" if:set="build.arch.x64|x86"/>
+                 <arg value="-DX86_64" if:set="build.arch.x64"/> <!-- for libffi/x86/ffitarget.h -->
+                 <arg value="-DPOWERPC" if:set="build.arch.ppc64le"/> <!-- for libffi/ppc64le/ffitarget.h -->
+diff --git a/modules/lwjgl/core/src/main/c/libffi/loongarch64/ffitarget.h b/modules/lwjgl/core/src/main/c/libffi/loongarch64/ffitarget.h
+new file mode 100644
+index 000000000..5a4698af3
+--- /dev/null
++++ b/modules/lwjgl/core/src/main/c/libffi/loongarch64/ffitarget.h
+@@ -0,0 +1,82 @@
++/* -----------------------------------------------------------------*-C-*-
++   ffitarget.h - Copyright (c) 2022 Xu Chenghua <xuchenghua@loongson.cn>
++                               2022 Cheng Lulu <chenglulu@loongson.cn>
++
++   Target configuration macros for LoongArch.
++
++   Permission is hereby granted, free of charge, to any person obtaining
++   a copy of this software and associated documentation files (the
++   ``Software''), to deal in the Software without restriction, including
++   without limitation the rights to use, copy, modify, merge, publish,
++   distribute, sublicense, and/or sell copies of the Software, and to
++   permit persons to whom the Software is furnished to do so, subject to
++   the following conditions:
++
++   The above copyright notice and this permission notice shall be included
++   in all copies or substantial portions of the Software.
++
++   THE SOFTWARE IS PROVIDED ``AS IS'', WITHOUT WARRANTY OF ANY KIND,
++   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
++   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
++   NONINFRINGEMENT.  IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
++   HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
++   WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++   DEALINGS IN THE SOFTWARE.
++
++   ----------------------------------------------------------------------- */
++
++#ifndef LIBFFI_TARGET_H
++#define LIBFFI_TARGET_H
++
++#ifndef LIBFFI_H
++#error \
++  "Please do not include ffitarget.h directly into your source.  Use ffi.h instead."
++#endif
++
++#ifndef __loongarch__
++#error \
++  "libffi was configured for a LoongArch target but this does not appear to be a LoongArch compiler."
++#endif
++
++#ifndef LIBFFI_ASM
++
++typedef unsigned long ffi_arg;
++typedef signed long ffi_sarg;
++
++typedef enum ffi_abi
++{
++  FFI_FIRST_ABI = 0,
++  FFI_LP64S,
++  FFI_LP64F,
++  FFI_LP64D,
++  FFI_LAST_ABI,
++
++#if defined(__loongarch64)
++#if defined(__loongarch_soft_float)
++  FFI_DEFAULT_ABI = FFI_LP64S
++#elif defined(__loongarch_single_float)
++  FFI_DEFAULT_ABI = FFI_LP64F
++#elif defined(__loongarch_double_float)
++  FFI_DEFAULT_ABI = FFI_LP64D
++#else
++#error unsupported LoongArch floating-point ABI
++#endif
++#else
++#error unsupported LoongArch base architecture
++#endif
++} ffi_abi;
++
++#endif /* LIBFFI_ASM */
++
++/* ---- Definitions for closures ----------------------------------------- */
++
++#define FFI_CLOSURES 1
++#define FFI_GO_CLOSURES 1
++#define FFI_TRAMPOLINE_SIZE 24
++#define FFI_NATIVE_RAW_API 0
++#define FFI_EXTRA_CIF_FIELDS \
++  unsigned loongarch_nfixedargs; \
++  unsigned loongarch_unused;
++#define FFI_TARGET_SPECIFIC_VARIADIC
++#endif

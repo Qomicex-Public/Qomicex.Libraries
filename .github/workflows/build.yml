@@ -69,3 +69,39 @@ jobs:
           name: natives-${{ matrix.arch }}
           path: publish/
           if-no-files-found: error
+
+  # loongarch64：上游不支持，靠 patches/lwjgl3-loongarch64.patch + 发行版 libffi/glfw/openal 顶替。
+  # QEMU 下编译，未在 loong64 真机验证过，失败先看 docs/ports.md 的已知缺口。
+  lwjgl3-natives-loongarch64:
+    name: lwjgl3 natives (linux-loongarch64, experimental)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: loong64
+
+      - name: Build inside Debian loong64
+        run: |
+          docker run --rm --platform linux/loong64 -v "$PWD:/work" -w /work debian:trixie bash -c '
+            set -e
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+              ant openjdk-17-jdk-headless gcc g++ make libc6-dev libffi-dev \
+              libglfw3-dev libopenal-dev libx11-dev libxt-dev libgtk-3-dev libdbus-1-dev \
+              curl zstd git ca-certificates
+            bash workflow/build-lwjgl3-loongarch64.sh
+          '
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: natives-linux-loongarch64
+          path: publish/
+          if-no-files-found: error
