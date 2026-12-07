@@ -75,7 +75,7 @@ jobs:
   lwjgl3-natives-loongarch64:
     name: lwjgl3 natives (linux-loongarch64, cross)
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 120
     defaults:
       run:
@@ -94,11 +94,10 @@ jobs:
       - name: Install cross toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y ant curl zstd make \
-            gcc-15-loongarch64-linux-gnu g++-15-loongarch64-linux-gnu binutils-loongarch64-linux-gnu
-          loongarch64-linux-gnu-gcc-15 -v 2>&1 | tail -1
+          sudo apt-get install -y ant curl zstd make gcc-loongarch64-linux-gnu g++-loongarch64-linux-gnu
+          loongarch64-linux-gnu-gcc --version | head -1
           echo 'int main(){return 0;}' > /tmp/t.c
-          loongarch64-linux-gnu-gcc-15 /tmp/t.c -o /tmp/t && file /tmp/t
+          loongarch64-linux-gnu-gcc /tmp/t.c -o /tmp/t && file /tmp/t
 
       - name: Apply loongarch64 patch
         run: git -C src/lwjgl3 apply patches/lwjgl3-loongarch64.patch
@@ -108,7 +107,7 @@ jobs:
           curl -sL -o libffi.tgz https://github.com/libffi/libffi/releases/download/v3.4.6/libffi-3.4.6.tar.gz
           tar xzf libffi.tgz
           cd libffi-3.4.6
-          ./configure --host=loongarch64-linux-gnu CC=loongarch64-linux-gnu-gcc-15 \
+          ./configure --host=loongarch64-linux-gnu CC=loongarch64-linux-gnu-gcc \
             --disable-shared --enable-static --prefix="$PWD/../libffi-out"
           make -j"$(nproc)"
           make install
@@ -126,7 +125,6 @@ jobs:
           LWJGL_BUILD_OFFLINE: 'true'
         run: |
           KEEP="egl opengl stb vulkan" \
-          ANT_EXTRA="-Dgcc.version=15" \
           PLATFORM=linux PLATFORM_ARCH=loongarch64 OUT_ARCH=linux-loongarch64 \
           bash workflow/build-lwjgl3.sh
           file src/lwjgl3/bin/libs/native/linux/loongarch64/*/lib*.so || true
