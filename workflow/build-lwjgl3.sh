@@ -54,3 +54,19 @@ while IFS= read -r so; do
 done < <(find "$NATIVE_DIR" -name "lib*.$EXT" -type f)
 
 [ "$found" -gt 0 ] || { echo "::error::没找到任何 lib*.$EXT"; exit 1; }
+
+# Java jar 与架构无关，发布到 publish/<lib>/java/。
+# Multi-Release 必须写进 manifest，否则 core 的 META-INF/versions/* 不会被 JVM 使用。
+printf 'Manifest-Version: 1.0\nMulti-Release: true\n\n' > "$ROOT/jar-manifest.txt"
+for dir in "$ROOT"/src/lwjgl3/bin/classes/lwjgl/*/; do
+  module="$(basename "$dir")"
+  case "$module" in
+    core) lib=lwjgl ;;
+    *)    lib="lwjgl-${module}" ;;
+  esac
+  out="$ROOT/publish/${lib}/java"
+  mkdir -p "$out"
+  ( cd "$dir" && jar cfm "$out/${lib}.jar" "$ROOT/jar-manifest.txt" . )
+  echo "published ${lib}/java <- $(find "$dir" -name '*.class' | wc -l) classes"
+done
+rm -f "$ROOT/jar-manifest.txt"
