@@ -31,4 +31,4 @@ CI 见 `.github/workflows/build.yml`，产物作为 workflow artifact 上传，�
 
 ## 平台支持
 
-见 [docs/ports.md](docs/ports.md)。一句话版本：Fedora 与 FreeBSD x64 用上游现成包即可；loongarch64 需要移植补丁；Android 需改用 PojavLauncher 的 lwjgl3 分支。
+见 [docs/ports.md](docs/ports.md)。一句话版本：Fedora 与 FreeBSD x64 用上游现成包即可；**loongarch64 已能通过 CI 产出 core/glfw/openal/opengl/stb 五个 natives**（交叉编译，待真机验证）；Android 需改用 PojavLauncher 的 lwjgl3 分支。
