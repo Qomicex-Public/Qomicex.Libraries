@@ -13,13 +13,14 @@ Qomicex 公共库集合，以及为特殊平台（loongarch64 / FreeBSD / Androi
 
 ## 产物布局
 
+与 Minecraft `libraries/org/lwjgl` 一致：`publish/<artifactId>/<version>/<artifactId>-<version>.jar`
+
 ```
-publish/lwjgl/linux-loongarch64/lwjgl-natives-linux-loongarch64.jar   # 原生库
-publish/lwjgl-glfw/linux-loongarch64/lwjgl-glfw-natives-linux-loongarch64.jar
-publish/lwjgl/java/lwjgl.jar                                          # Java 类（与架构无关）
+publish/lwjgl/3.5.0/lwjgl-3.5.0.jar
+publish/lwjgl-natives-linux-loongarch64/3.5.0/lwjgl-natives-linux-loongarch64-3.5.0.jar
 ```
 
-每个 jar 内是平铺的 `lib*.so`，与上游 natives jar 结构一致，启动器按 arch 取对应目录即可。
+natives jar 内：`lib*.so` + `lib*.so.sha1` + `lib*.so.git` + 带 `LWJGL-Platform` 的 `META-INF/MANIFEST.MF`。
 
 ## 构建
 

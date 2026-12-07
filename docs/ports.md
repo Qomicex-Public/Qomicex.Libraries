@@ -29,19 +29,28 @@
 
 ### 产物
 
-`publish/<lib>/<arch>/`（natives）与 `publish/<lib>/java/`（与架构无关的 Java jar）：
+与 Minecraft 的 `libraries/org/lwjgl` 一致：`<artifactId>/<version>/<artifactId>-<version>.jar`。
 
 ```
-publish/lwjgl/linux-loongarch64/lwjgl-natives-linux-loongarch64.jar   liblwjgl.so（含 libffi）
-publish/lwjgl-glfw/linux-loongarch64/...                              libglfw.so
-publish/lwjgl-openal/linux-loongarch64/...                            libopenal.so
-publish/lwjgl-opengl/linux-loongarch64/...                            liblwjgl_opengl.so
-publish/lwjgl-stb/linux-loongarch64/...                               liblwjgl_stb.so
-publish/<lib>/java/<lib>.jar                                          对应的 Java 类
+publish/lwjgl/3.5.0/lwjgl-3.5.0.jar
+publish/lwjgl-natives-linux-loongarch64/3.5.0/lwjgl-natives-linux-loongarch64-3.5.0.jar
+publish/lwjgl-glfw/3.5.0/lwjgl-glfw-3.5.0.jar
+publish/lwjgl-glfw-natives-linux-loongarch64/3.5.0/lwjgl-glfw-natives-linux-loongarch64-3.5.0.jar
 ```
+
+natives jar 内部（对齐官方 `lwjgl-3.2.2-natives-windows.jar`）：
+
+```
+META-INF/MANIFEST.MF     含 LWJGL-Platform / Multi-Release / Specification-Version
+liblwjgl.so
+liblwjgl.so.sha1         库文件 SHA-1
+liblwjgl.so.git          产出该库的源码 revision
+```
+
+主 jar：`org/lwjgl/**.class` + `META-INF/MANIFEST.MF` + `META-INF/INDEX.LIST` + 当前平台 `<lib>.so.sha1`（官方主 jar 同样带各平台 `.sha1`）。
 
 - `SHIP` 变量控制发布哪几个模块（默认上面 5 个），其余 binding 即使编出来也不打包。
-- Java jar 由 `bin/classes/lwjgl/*` 直接打包，**只含 Java 8 变体类**：没有 `META-INF/versions/*` 的多版本类，所以 FFM 内存后端不可用，运行时走 Unsafe/JNI。MC 在 Java 8–21 上没问题；Java 24+ 若禁用 Unsafe 会失效。
+- 与官方 jar 的差异：没有 `META-INF/versions/9/module-info.class`（要 JDK 9+ 跑 `ant release` 才生成，放在 classpath 上的启动器不受影响）；主 jar 只有 Java 8 变体类，没有 FFM 多版本类，运行时走 Unsafe/JNI。MC 在 Java 8–21 上没问题，Java 24+ 若禁用 Unsafe 会失效。
 
 ### 未验证
 

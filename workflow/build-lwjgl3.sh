@@ -138,6 +138,7 @@ for dir in "$ROOT"/src/lwjgl3/bin/classes/lwjgl/*/; do
     cp "$sha" "$dir/"
   fi
   ( cd "$dir" && jar cfm "$out/${lib}-${LIB_VERSION}.jar" "$ROOT/jar-manifest.txt" . )
+  jar i "$out/${lib}-${LIB_VERSION}.jar"   # 与官方 jar 一致，带 META-INF/INDEX.LIST
   [ -z "$sha" ] || rm -f "$dir/$(basename "$sha")"
   echo "published ${lib}/${LIB_VERSION} <- $(find "$dir" -name '*.class' | wc -l) classes"
 done
