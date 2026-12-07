@@ -1,0 +1,6 @@
+[submodule "src/lwjgl3"]
+	path = src/lwjgl3
+	url = https://github.com/LWJGL/lwjgl3
+[submodule "src/lwjgl"]
+	path = src/lwjgl
+	url = https://github.com/LWJGL/lwjgl

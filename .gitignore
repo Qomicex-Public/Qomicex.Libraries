@@ -1,0 +1,5 @@
+# 构建产物
+publish/**/*.jar
+src/lwjgl3/bin/
+src/lwjgl3/modules/*/src/generated/
+src/lwjgl/libs/

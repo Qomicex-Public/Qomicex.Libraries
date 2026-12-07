@@ -1,0 +1,71 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lwjgl3-natives:
+    name: lwjgl3 natives (${{ matrix.arch }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [linux-x64, freebsd-x64]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Start FreeBSD VM
+        if: matrix.arch == 'freebsd-x64'
+        uses: cross-platform-actions/action@v1.4.0
+        with:
+          operating_system: freebsd
+          architecture: x86-64
+          version: '14.4'
+          memory: 8G
+
+      - name: Install build dependencies (linux)
+        if: matrix.arch == 'linux-x64'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ant curl zstd make libx11-dev libxt-dev libgtk-3-dev libdbus-1-dev
+
+      - name: Install build dependencies (freebsd)
+        if: matrix.arch == 'freebsd-x64'
+        shell: cpa.sh {0}
+        run: sudo pkg install -y openjdk8 apache-ant git curl gmake zstd gtk3 dbus bash
+
+      - name: Build and publish (linux)
+        if: matrix.arch == 'linux-x64'
+        run: PLATFORM=linux PLATFORM_ARCH=x64 OUT_ARCH=linux-x64 bash workflow/build-lwjgl3.sh
+
+      - name: Build and publish (freebsd)
+        if: matrix.arch == 'freebsd-x64'
+        shell: cpa.sh {0}
+        run: PLATFORM=freebsd PLATFORM_ARCH=x64 OUT_ARCH=freebsd-x64 EXT=so ANT_EXTRA="-Dclang.version.print=true" bash workflow/build-lwjgl3.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: natives-${{ matrix.arch }}
+          path: publish/
+          if-no-files-found: error
