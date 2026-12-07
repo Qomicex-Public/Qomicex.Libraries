@@ -128,28 +128,42 @@ jobs:
       - name: Build glfw + openal for loongarch64
         run: |
           # LWJGL 的 libglfw.so / libopenal.so 是 build.lwjgl.org 预编译产物，源码在 LWJGL-CI 的两个 fork 里。
-          # 两者都是 CMake 工程，X11 / 音频后端在运行时 dlopen，交叉链接不需要目标平台库。
+          # 两者都在运行时 dlopen 系统库（X11 / ALSA），所以交叉编译只需要宿主机的头文件 + 链接期桩库。
           sudo apt-get install -y cmake \
-            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libasound2-dev
+            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev libasound2-dev
+
+          X11_ARGS="-DX11_X11_LIB=/usr/lib/x86_64-linux-gnu/libX11.so
+                    -DX11_X11_INCLUDE_PATH=/usr/include
+                    -DX11_Xrandr_INCLUDE_PATH=/usr/include
+                    -DX11_Xinerama_INCLUDE_PATH=/usr/include
+                    -DX11_Xkb_INCLUDE_PATH=/usr/include/X11
+                    -DX11_Xcursor_INCLUDE_PATH=/usr/include
+                    -DX11_Xi_INCLUDE_PATH=/usr/include
+                    -DX11_Xshape_INCLUDE_PATH=/usr/include"
 
           git clone --depth 1 https://github.com/LWJGL-CI/glfw.git glfw-src
           cmake -S glfw-src -B glfw-build \
             -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=loongarch64 \
-            -DCMAKE_C_COMPILER=loongarch64-linux-gnu-gcc \
+            -DCMAKE_C_COMPILER=loongarch64-linux-gnu-gcc $X11_ARGS \
             -DGLFW_BUILD_EXAMPLES=OFF -DGLFW_BUILD_TESTS=OFF -DGLFW_BUILD_DOCS=OFF \
             -DGLFW_BUILD_WAYLAND=OFF -DGLFW_BUILD_X11=ON
           cmake --build glfw-build -j"$(nproc)"
-          find glfw-build -name 'libglfw.so*' -type f | head
+
+          printf '%s\n' 'void alsa_stub(void) {}' > glstub/asound.c
+          loongarch64-linux-gnu-gcc -shared -fPIC -Wl,-soname,libasound.so.2 -o glstub/libasound.so.2 glstub/asound.c
+          ln -sf libasound.so.2 glstub/libasound.so
 
           git clone --depth 1 https://github.com/LWJGL-CI/openal-soft.git openal-src
           cmake -S openal-src -B openal-build \
             -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=loongarch64 \
             -DCMAKE_C_COMPILER=loongarch64-linux-gnu-gcc \
             -DCMAKE_CXX_COMPILER=loongarch64-linux-gnu-g++ \
+            -DALSA_INCLUDE_DIR=/usr/include -DALSA_LIBRARY="$PWD/glstub/libasound.so" \
             -DALSOFT_EXAMPLES=OFF -DALSOFT_TESTS=OFF -DALSOFT_UTILS=OFF \
             -DALSOFT_BACKEND_SDL2=OFF -DALSOFT_BACKEND_SDL3=OFF -DALSOFT_BACKEND_WAVE=OFF
           cmake --build openal-build -j"$(nproc)"
-          find openal-build -name 'libopenal.so*' -type f | head
+
+          file glfw-build/src/libglfw.so* openal-build/libopenal.so* 2>/dev/null || true
 
       - name: Stage dependencies for offline build
         run: |
