@@ -21,7 +21,8 @@ for b in $ALL; do
 done
 
 cd "$ROOT/src/lwjgl3"
-ant -emacs "${FLAGS[@]}" compile-templates
+# 模板编译要下 kotlinc，必须在非离线状态下做；离线只用于跳过 natives 依赖下载。
+env -u LWJGL_BUILD_OFFLINE ant -emacs "${FLAGS[@]}" compile-templates
 ant -emacs "${FLAGS[@]}" compile-native ${ANT_EXTRA:-}
 
 NATIVE_DIR="$ROOT/src/lwjgl3/bin/libs/native/${PLATFORM}/${PLATFORM_ARCH}"
