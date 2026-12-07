@@ -29,14 +29,16 @@
 
 ### 产物
 
-与 Minecraft 的 `libraries/org/lwjgl` 一致：`<artifactId>/<version>/<artifactId>-<version>.jar`。
+与 Minecraft 的 `libraries/org/lwjgl` 同构，前面多一层库名（`publish` 里还要放别的库）：`<libName>/<artifactId>/<version>/<artifactId>-<version>.jar`。
 
 ```
-publish/lwjgl/3.5.0/lwjgl-3.5.0.jar
-publish/lwjgl-natives-linux-loongarch64/3.5.0/lwjgl-natives-linux-loongarch64-3.5.0.jar
-publish/lwjgl-glfw/3.5.0/lwjgl-glfw-3.5.0.jar
-publish/lwjgl-glfw-natives-linux-loongarch64/3.5.0/lwjgl-glfw-natives-linux-loongarch64-3.5.0.jar
+publish/lwjgl/lwjgl/3.5.0/lwjgl-3.5.0.jar
+publish/lwjgl/lwjgl-natives-linux-loongarch64/3.5.0/lwjgl-natives-linux-loongarch64-3.5.0.jar
+publish/lwjgl/lwjgl-glfw/3.5.0/lwjgl-glfw-3.5.0.jar
+publish/lwjgl/lwjgl-glfw-natives-linux-loongarch64/3.5.0/lwjgl-glfw-natives-linux-loongarch64-3.5.0.jar
 ```
+
+库名由 `LIB_NAME` 控制（默认 `lwjgl`）。
 
 natives jar 内部（对齐官方 `lwjgl-3.2.2-natives-windows.jar`）：
 

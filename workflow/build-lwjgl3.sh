@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # 编译 LWJGL3 原生库 + Java 类，按 Minecraft 的 libraries 布局发布。
 # 用法: PLATFORM=linux PLATFORM_ARCH=x64 OUT_ARCH=linux-x64 bash workflow/build-lwjgl3.sh
-# 产物: publish/<artifactId>/<version>/<artifactId>-<version>.jar
+# 产物: publish/<libName>/<artifactId>/<version>/<artifactId>-<version>.jar
 set -euo pipefail
+
+LIB_NAME="${LIB_NAME:-lwjgl}"   # publish 下的第一层，用来放不同的库
 
 PLATFORM="${PLATFORM:-linux}"
 PLATFORM_ARCH="${PLATFORM_ARCH:-x64}"
@@ -106,7 +108,7 @@ while IFS= read -r so; do
 
   libfile="$(basename "$so")"
   artifact="${lib}-natives-${OUT_ARCH}"
-  out="$ROOT/publish/${artifact}/${LIB_VERSION}"
+  out="$ROOT/publish/${LIB_NAME}/${artifact}/${LIB_VERSION}"
   mkdir -p "$out"
   manifest_for "$lib" "$OUT_ARCH"
   ( cd "$(dirname "$so")" \
@@ -130,7 +132,7 @@ for dir in "$ROOT"/src/lwjgl3/bin/classes/lwjgl/*/; do
   shipped "$lib" || continue
   [ -n "$(find "$dir" -name '*.class' -print -quit)" ] || continue
 
-  out="$ROOT/publish/${lib}/${LIB_VERSION}"
+  out="$ROOT/publish/${LIB_NAME}/${lib}/${LIB_VERSION}"
   mkdir -p "$out"
   manifest_for "$lib"
   sha="$(find "$NATIVE_DIR" -name "lib$(native_name_for "$lib").$EXT.sha1" | head -1)"
