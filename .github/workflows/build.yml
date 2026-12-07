@@ -125,11 +125,40 @@ jobs:
           loongarch64-linux-gnu-gcc -shared -fPIC -Wl,-soname,libGL.so.1 -o glstub/libGL.so.1 glstub/gl.c
           file glstub/libGL.so.1
 
+      - name: Build glfw + openal for loongarch64
+        run: |
+          # LWJGL 的 libglfw.so / libopenal.so 是 build.lwjgl.org 预编译产物，源码在 LWJGL-CI 的两个 fork 里。
+          # 两者都是 CMake 工程，X11 / 音频后端在运行时 dlopen，交叉链接不需要目标平台库。
+          sudo apt-get install -y cmake \
+            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libasound2-dev
+
+          git clone --depth 1 https://github.com/LWJGL-CI/glfw.git glfw-src
+          cmake -S glfw-src -B glfw-build \
+            -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=loongarch64 \
+            -DCMAKE_C_COMPILER=loongarch64-linux-gnu-gcc \
+            -DGLFW_BUILD_EXAMPLES=OFF -DGLFW_BUILD_TESTS=OFF -DGLFW_BUILD_DOCS=OFF \
+            -DGLFW_BUILD_WAYLAND=OFF -DGLFW_BUILD_X11=ON
+          cmake --build glfw-build -j"$(nproc)"
+          find glfw-build -name 'libglfw.so*' -type f | head
+
+          git clone --depth 1 https://github.com/LWJGL-CI/openal-soft.git openal-src
+          cmake -S openal-src -B openal-build \
+            -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=loongarch64 \
+            -DCMAKE_C_COMPILER=loongarch64-linux-gnu-gcc \
+            -DCMAKE_CXX_COMPILER=loongarch64-linux-gnu-g++ \
+            -DALSOFT_EXAMPLES=OFF -DALSOFT_TESTS=OFF -DALSOFT_UTILS=OFF \
+            -DALSOFT_BACKEND_SDL2=OFF -DALSOFT_BACKEND_SDL3=OFF -DALSOFT_BACKEND_WAVE=OFF
+          cmake --build openal-build -j"$(nproc)"
+          find openal-build -name 'libopenal.so*' -type f | head
+
       - name: Stage dependencies for offline build
         run: |
           NATIVES=src/lwjgl3/bin/libs/native/linux/loongarch64
-          mkdir -p "$NATIVES/org/lwjgl"
+          mkdir -p "$NATIVES/org/lwjgl" "$NATIVES/org/lwjgl/glfw" "$NATIVES/org/lwjgl/openal"
           cp libffi-out/lib/libffi.a "$NATIVES/org/lwjgl/libffi.a"
+          cp "$(find glfw-build -name 'libglfw.so*' -type f | head -1)" "$NATIVES/org/lwjgl/glfw/libglfw.so"
+          cp "$(find openal-build -name 'libopenal.so*' -type f | head -1)" "$NATIVES/org/lwjgl/openal/libopenal.so"
+          file "$NATIVES/org/lwjgl/glfw/libglfw.so" "$NATIVES/org/lwjgl/openal/libopenal.so"
 
       - name: Build and publish
         env:
