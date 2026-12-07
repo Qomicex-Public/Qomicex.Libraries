@@ -12,7 +12,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 # Minecraft 需要 core + 这 4 个 binding，其余全部关掉：少下几十个上游库，构建从小时级降到分钟级。
 # shortcut: 手写白名单，MC 换 binding 时要同步改。
-KEEP="glfw openal opengl stb"
+KEEP="egl glfw openal opengl stb vulkan"
 ALL="assimp bgfx egl fmod freetype harfbuzz hwloc jawt jemalloc ktx llvm lmdb lz4 meshoptimizer mimalloc msdfgen nanovg nfd nuklear odbc opencl opengles openxr opus par renderdoc rpmalloc sdl shaderc spng spvc tinyexr tinyfd vulkan xxhash yoga zstd"
 
 FLAGS=()
