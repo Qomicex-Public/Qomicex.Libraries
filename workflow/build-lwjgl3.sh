@@ -18,7 +18,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 KEEP="${KEEP:-egl glfw openal opengl stb vulkan}"
 # 从 build-bindings.xml 动态取全部 binding 名（含 <condition> 派生的 vma/remotery），
 # 手写列表漏过 vma 导致编了 C++ 模块。CLI -D 会覆盖文件里的 <condition>，所以能关掉。
-ALL="$(sed -n 's/.*name="binding\.\([a-z0-9_]*\)".*/\1/p' "$ROOT/src/lwjgl3/config/build-bindings.xml" | sort -u | tr '\n' ' ')"
+ALL="$(sed -n 's/.*\(name\|property\)="binding\.\([a-z0-9_]*\)".*/\2/p' "$ROOT/src/lwjgl3/config/build-bindings.xml" | sort -u | tr '\n' ' ')"
 
 FLAGS=()
 for b in $ALL; do
