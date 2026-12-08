@@ -1,8 +1,9 @@
-# 构建产物
-publish/**/*.jar
+# 构建产物：publish/ 里的 jar 要入库（对外提供下载），所以不忽略
+# 只忽略本地构建产生的中间目录
 src/lwjgl3/bin/
 src/lwjgl3/modules/*/src/generated/
 src/lwjgl/libs/
+src/lwjgl3-android/bin/
 .memory/
 node_modules/
 .vercel/
