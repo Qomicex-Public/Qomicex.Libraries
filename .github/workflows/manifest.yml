@@ -1,0 +1,24 @@
+name: manifest
+
+# 只重新生成 publish/manifest.json（不重建任何 jar）。
+# 用途：手工往 publish/ 里补了产物、或某个构建 workflow 没带 manifest 步骤时。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate manifest
+        run: bash workflow/manifest.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manifest
+          path: publish/manifest.json
+          if-no-files-found: error
