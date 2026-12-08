@@ -67,6 +67,7 @@ native_name_for() {
     lwjgl-shaderc) echo "shaderc" ;;
     lwjgl-spvc)   echo "spirv-cross" ;;
     lwjgl-vma)    echo "lwjgl_vma" ;;
+    lwjgl-tinyfd) echo "lwjgl_tinyfd" ;;
     lwjgl-vulkan) echo "MoltenVK" ;;
   esac
 }
