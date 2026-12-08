@@ -1533,6 +1533,25 @@
       ]
     },
     {
+      "name": "org.lwjgl:lwjgl-opengl:3.4.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-opengl-natives-android-arm32/3.4.3/lwjgl-opengl-natives-android-arm32-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-opengl-natives-android-arm32/3.4.3/lwjgl-opengl-natives-android-arm32-3.4.3.jar",
+          "sha1": "f6be8f9bbb1ff29d49a788dd8396807aa2c6678e",
+          "size": 58871
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-opengl:3.3.3:natives-android-arm64",
       "downloads": {
         "artifact": {
@@ -1552,6 +1571,25 @@
       ]
     },
     {
+      "name": "org.lwjgl:lwjgl-opengl:3.4.3:natives-android-arm64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-opengl-natives-android-arm64/3.4.3/lwjgl-opengl-natives-android-arm64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-opengl-natives-android-arm64/3.4.3/lwjgl-opengl-natives-android-arm64-3.4.3.jar",
+          "sha1": "badaede0ebb325c318bd808d5ca729ab1a99e2c2",
+          "size": 77230
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-opengl:3.3.3:natives-android-x64",
       "downloads": {
         "artifact": {
@@ -1559,6 +1597,25 @@
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-opengl-natives-android-x64/3.3.3/lwjgl-opengl-natives-android-x64-3.3.3.jar",
           "sha1": "8fce07b8aee61cefee6ba9af3e28c489b01a887f",
           "size": 83929
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-opengl:3.4.3:natives-android-x64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-opengl-natives-android-x64/3.4.3/lwjgl-opengl-natives-android-x64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-opengl-natives-android-x64/3.4.3/lwjgl-opengl-natives-android-x64-3.4.3.jar",
+          "sha1": "b7b6310823acea88eac6dc4babce5dbf9d118dae",
+          "size": 78939
         }
       },
       "rules": [
