@@ -95,7 +95,7 @@ if [ ! -f "$NATIVES/sdl/libSDL3.so" ]; then
     -DANDROID_PLATFORM="android-${API}" \
     -DCMAKE_BUILD_TYPE=Release \
     -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF >&2
-  cmake --build /tmp/sdl3-build -j"$(nproc)" >&2
+  cmake --build /tmp/sdl3-build --target SDL3-shared -j"$(nproc)" >&2
   mkdir -p "$NATIVES/sdl"
   cp -H "$(find /tmp/sdl3-build -name 'libSDL3.so' -type f | head -1)" "$NATIVES/sdl/libSDL3.so"
 fi
