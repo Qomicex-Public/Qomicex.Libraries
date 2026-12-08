@@ -6,6 +6,10 @@ set -euo pipefail
 ROOT="${ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 cd "$ROOT"
 
+# Android 专用的构建补丁（bionic 头文件冲突、-Werror 放宽、C++ 静态 libc++）
+git -c safe.directory='*' -C src/lwjgl3 apply "$ROOT/patches/lwjgl3-android-3.4.3.patch"
+export ANDROID=1
+
 ABI="${ABI:-arm64}"
 case "$ABI" in
   arm64) NDK_TARGET=aarch64-linux-android ;;
