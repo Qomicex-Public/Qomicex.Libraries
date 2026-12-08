@@ -51,7 +51,8 @@ sudo cp -H "$GL_SO" /usr/local/lib/libGL.so
 # 3. clang 包装：让 LWJGL 的 build.xml（直接调 clang/clang++）走上 arm64 目标
 mkdir -p crossbin
 for cc in clang clang++; do
-  printf '#!/bin/sh\nexec /usr/bin/%s --target=%s --sysroot=%s -fuse-ld=lld "$@"\n' "$cc" "$TARGET" "$SYSROOT" > "crossbin/$cc"
+  # -Wno-unused-command-line-argument：编译阶段用不到 -fuse-ld，配合构建脚本的 -Werror 会变成致命错误
+  printf '#!/bin/sh\nexec /usr/bin/%s --target=%s --sysroot=%s -fuse-ld=lld -Wno-unused-command-line-argument "$@"\n' "$cc" "$TARGET" "$SYSROOT" > "crossbin/$cc"
   chmod +x "crossbin/$cc"
 done
 export PATH="$ROOT/crossbin:$PATH"
