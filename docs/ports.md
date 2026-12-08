@@ -1,14 +1,16 @@
 # 平台支持现状
 
-目标：让 Minecraft 在 loongarch64 / FreeBSD / Android 上拿到可用的 LWJGL natives。
+目标：让 Minecraft 在各平台上拿到可用的 LWJGL natives。
+
+> **MC 26.3 起换成 LWJGL 3.4.3 + SDL**：`lwjgl-glfw` 已从依赖里移除，改为 `lwjgl-sdl`，另外新增 `jemalloc` / `freetype` / `shaderc` / `spvc` / `vma`。仓库已切到 3.4.3，`glfw` 仍然保留给 ≤1.21.x。
 
 | 平台 | 现状 | 结论 |
 | --- | --- | --- |
 | Fedora (x64/arm64) | 就是 Linux | 上游 `natives-linux` / `natives-linux-arm64` 直接可用，不用自己编 |
-| FreeBSD x64 | 上游支持 | CI 里用 FreeBSD VM 自建，已跑通 |
-| FreeBSD arm64 | **CI 已产出全部 MC 所需 natives** | x86 交叉编译，4 分钟；未在真机验证 |
-| loongarch64 (Linux) | **CI 已产出全部 MC 所需 natives** | 见下，交叉编译，未在真机验证 |
-| Android | **已拉取 Pojav 的 fork**：`src/lwjgl3-android`（分支 `wip/rebase_3.3.3`，LWJGL 3.3.3 + NDK 构建脚本） | 还没接进 CI，见下 |
+| FreeBSD x64 | 上游支持 | CI 用 FreeBSD VM 自建，已跑通（26.3 的完整模块集） |
+| FreeBSD arm64 | 只有 x86-64 构建脚本 | x86 交叉编译，4 分钟；只出 core/glfw/opengl/openal/stb（`sdl` 等需要交叉编 SDL3，未做） |
+| loongarch64 (Linux) | 上游不支持 | 交叉编译 + 补丁，已跑通；模块同上（无 sdl） |
+| Android | Pojav fork（3.3.3 + GLFW + LWJGLX） | 只能覆盖 **MC ≤1.21.x**；MC 26.3+ 需要 SDL3 的 Android 后端，属新移植 |
 | LWJGL2 (MC ≤1.12) | 只有 x86/x64 原生代码 | loongarch/Android 上是死路 |
 
 ## FreeBSD arm64 实现

@@ -6,7 +6,7 @@ Qomicex 公共库集合，以及为特殊平台（loongarch64 / FreeBSD / Androi
 
 | 目录 | 上游 | 引用方式 |
 | --- | --- | --- |
-| `src/lwjgl3` | https://github.com/LWJGL/lwjgl3 | git submodule（`master`，3.5.0） |
+| `src/lwjgl3` | https://github.com/LWJGL/lwjgl3 | git submodule（**tag `3.4.3`**，对齐 MC 26.3） |
 | `src/lwjgl` | https://github.com/LWJGL/lwjgl | git submodule（LWJGL 2.9.x） |
 | `src/lwjgl3-android` | https://github.com/PojavLauncherTeam/lwjgl3 | **源码内联**（vendored），分支 `wip/rebase_3.3.3`，LWJGL 3.3.3 |
 
@@ -31,10 +31,19 @@ git submodule update --init    # 只影响 src/lwjgl 和 src/lwjgl3
 与 Minecraft `libraries/org/lwjgl` 同构，前面多一层库名：
 
 ```
-publish/lwjgl/lwjgl/3.5.0/lwjgl-3.5.0.jar
-publish/lwjgl/lwjgl-natives-linux-loongarch64/3.5.0/lwjgl-natives-linux-loongarch64-3.5.0.jar
+publish/lwjgl/lwjgl/3.4.3/lwjgl-3.4.3.jar
+publish/lwjgl/lwjgl-natives-linux-loongarch64/3.4.3/lwjgl-natives-linux-loongarch64-3.4.3.jar
+publish/lwjgl/lwjgl-sdl-natives-linux-x64/3.4.3/lwjgl-sdl-natives-linux-x64-3.4.3.jar
 publish/lwjgl/lwjgl-natives-android-arm64/3.3.3/lwjgl-natives-android-arm64-3.3.3.jar
 ```
+
+发布的模块（跟着 Minecraft 的依赖走）：
+
+| 模块 | 用途 |
+| --- | --- |
+| `lwjgl` `lwjgl-opengl` `lwjgl-openal` `lwjgl-stb` | 所有版本都需要 |
+| `lwjgl-glfw` | MC ≤1.21.x |
+| `lwjgl-sdl` `lwjgl-jemalloc` `lwjgl-freetype` `lwjgl-shaderc` `lwjgl-spvc` `lwjgl-vma` `lwjgl-vulkan` | MC 26.3+（26.3 已移除 glfw，改用 SDL） |
 
 `publish/manifest.json` 汇总所有 jar（Minecraft `libraries` 格式，含 path/url/sha1/size），由 `workflow/manifest.sh` 生成。
 
