@@ -33,7 +33,35 @@
 
 从没在真实 FreeBSD arm64 上跑过；`libGL` 只是一个供链接用的 arm64 副本，运行时用系统的。
 
-## Android（PojavLauncher fork）
+## Android 3.4.3（MC 26.3+ / SDL 路线）
+
+Pojav 的 fork 是 **3.3.3 + GLFW + LWJGLX**，只能覆盖 MC ≤1.21.x。MC 26.3 起改用 SDL，26.4 起默认 Vulkan 渲染，所以另起一条线：
+
+- workflow：`.github/workflows/build-lwjgl3-android-343.yml`（手动，`-f abi=arm64`）
+- 脚本：`workflow/build-lwjgl3-android-343.sh`
+- 补丁：`patches/lwjgl3-android-3.4.3.patch`（3 个 hunk）
+
+已产出（android-arm64，3.4.3）：
+
+| 模块 | 来源 |
+| --- | --- |
+| `lwjgl` / `stb` / `vma` | NDK 直接编 LWJGL 3.4.3 源码 |
+| `jemalloc` / `freetype` | NDK 编源码 |
+| `sdl` | NDK 编 SDL3 3.4.22（`cmake --target SDL3-shared`，别打 `all`，会连带 javadoc 目标） |
+| `shaderc` / `openal` | 用 Pojav 的 Android 预编译产物 |
+
+踩过的坑：
+
+- NDK 的 `*-clang` 本身是脚本，**不能软链**，要在包装脚本里 `exec $NDK/.../clang --target=...`
+- bionic 已在 `<linux/time_types.h>` 定义 `struct __kernel_timespec`，vendored liburing 的 `compat.h` 要 `#ifndef __ANDROID__`
+- `preadv` 在 bionic 是 **API 24** 才声明，NDK 目标要从 21 提到 24
+- `-Werror` 下 `strtok`、零长数组等要放宽（补丁里加了 `-Wno-deprecated-declarations` 等）
+- C++ 模块（vma）要静态链 `libc++_static.a libc++abi.a`
+- 外部库都带调试信息，打包前用 `llvm-strip`（SDL3 10MB→877KB）
+
+还缺：`spvc`（需要 Android 版 libspirv-cross）、`opengl`（Android 上要 GL4ES/桌面 GL 兼容层）；arm32 / x64 / x86 也还没跑过。
+
+## Android（PojavLauncher fork，3.3.3 / glfw）
 
 `src/lwjgl3-android` = `https://github.com/PojavLauncherTeam/lwjgl3`，分支 **`wip/rebase_3.3.3`**（`39272d4`），**源码直接入库（不是 submodule）**，方便改。
 
