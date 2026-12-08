@@ -56,6 +56,10 @@ for cc in clang clang++; do
 done
 export PATH="$ROOT/crossbin:$PATH"
 
+# Linux JDK 只有 include/linux/jni_md.h，FreeBSD 构建脚本找的是 include/freebsd；
+# 两边都是 LP64 unix 的 jni_md.h，直接指过去。
+[ -e "$JAVA_HOME/include/freebsd" ] || sudo ln -s linux "$JAVA_HOME/include/freebsd"
+
 file /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 /tmp/pkgs/openal-soft/usr/local/lib/libopenal.so.1
 
 # 4. 构建（glfw/openal 由上面预编译包提供，所以编译阶段只留 core/opengl/stb）
