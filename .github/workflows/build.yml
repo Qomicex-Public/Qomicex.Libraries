@@ -16,15 +16,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lwjgl3-natives:
-    name: lwjgl3 natives (${{ matrix.arch }})
+  lwjgl3-natives-linux-x64:
+    name: lwjgl3 natives (linux-x64)
     runs-on: ubuntu-22.04
-    if: inputs.only == '' || contains(inputs.only, 'linux-x64') || contains(inputs.only, 'freebsd-x64')
+    if: inputs.only == '' || contains(inputs.only, 'linux-x64')
     timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: [linux-x64, freebsd-x64]
     defaults:
       run:
         shell: bash
@@ -42,14 +38,49 @@ jobs:
       # 官方 LWJGL3 jar 是多版本 jar：基座用 JDK 8 编，META-INF/versions/11 和 /25 用对应 JDK 编。
       # 所以产出 Java jar 的这个 job 要用 JDK 25 跑 ant，并把 JDK 8 暴露成 JAVA8_HOME。
       - name: Setup Java 25 (multi-release jars)
-        if: matrix.arch == 'linux-x64'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
 
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ant curl zstd make libx11-dev libxt-dev libgtk-3-dev libdbus-1-dev
+
+      - name: Build and publish
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME_25_X64 }}
+          JAVA8_HOME: ${{ env.JAVA_HOME_8_X64 }}
+          JAVA_JARS: '1'
+        run: PLATFORM=linux PLATFORM_ARCH=x64 OUT_ARCH=linux-x64 bash workflow/build-lwjgl3.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: natives-linux-x64
+          path: publish/
+          if-no-files-found: error
+
+  lwjgl3-natives-freebsd-x64:
+    name: lwjgl3 natives (freebsd-x64)
+    runs-on: ubuntu-22.04
+    if: inputs.only == '' || contains(inputs.only, 'freebsd-x64')
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
       - name: Start FreeBSD VM
-        if: matrix.arch == 'freebsd-x64'
         uses: cross-platform-actions/action@v1.4.0
         with:
           operating_system: freebsd
@@ -57,33 +88,17 @@ jobs:
           version: '14.4'
           memory: 8G
 
-      - name: Install build dependencies (linux)
-        if: matrix.arch == 'linux-x64'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ant curl zstd make libx11-dev libxt-dev libgtk-3-dev libdbus-1-dev
-
-      - name: Install build dependencies (freebsd)
-        if: matrix.arch == 'freebsd-x64'
+      - name: Install build dependencies
         shell: cpa.sh {0}
         run: sudo pkg install -y openjdk8 apache-ant git curl gmake zstd gtk3 dbus bash
 
-      - name: Build and publish (linux)
-        if: matrix.arch == 'linux-x64'
-        env:
-          JAVA_HOME: ${{ env.JAVA_HOME_25_X64 }}
-          JAVA8_HOME: ${{ env.JAVA_HOME_8_X64 }}
-          JAVA_JARS: '1'
-        run: PLATFORM=linux PLATFORM_ARCH=x64 OUT_ARCH=linux-x64 bash workflow/build-lwjgl3.sh
-
-      - name: Build and publish (freebsd)
-        if: matrix.arch == 'freebsd-x64'
+      - name: Build and publish
         shell: cpa.sh {0}
         run: PLATFORM=freebsd PLATFORM_ARCH=x64 OUT_ARCH=freebsd-x64 EXT=so ANT_EXTRA="-Dclang.version.print=true" bash workflow/build-lwjgl3.sh
 
       - uses: actions/upload-artifact@v4
         with:
-          name: natives-${{ matrix.arch }}
+          name: natives-freebsd-x64
           path: publish/
           if-no-files-found: error
 
@@ -249,7 +264,7 @@ jobs:
   # 汇总所有平台的产物，生成 publish/manifest.json（Minecraft 的 libraries 格式）
   manifest:
     name: manifest
-    needs: [lwjgl3-natives, lwjgl3-natives-freebsd-arm64, lwjgl3-natives-loongarch64]
+    needs: [lwjgl3-natives-linux-x64, lwjgl3-natives-freebsd-x64, lwjgl3-natives-freebsd-arm64, lwjgl3-natives-loongarch64]
     if: always() && !cancelled() && inputs.only == ''
     runs-on: ubuntu-22.04
     steps:
