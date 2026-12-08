@@ -38,7 +38,10 @@ if [ ! -f "$NATIVES/libffi.a" ]; then
   ( cd /tmp/libffi-3.8.0 \
     && ./configure --host="${NDK_TARGET}" --disable-shared --enable-static CC="${TOOL}clang" \
     && make -j"$(nproc)" )
-  cp /tmp/libffi-3.8.0/.libs/libffi.a "$NATIVES/libffi.a"
+  # cross 构建会放到 <host>/ 子目录里
+  LIBFFI_A="$(find /tmp/libffi-3.8.0 -path '*.libs/libffi.a' | head -1)"
+  [ -n "$LIBFFI_A" ] || { echo "::error::没找到 libffi.a"; find /tmp/libffi-3.8.0 -name 'libffi.a' | head; exit 1; }
+  cp "$LIBFFI_A" "$NATIVES/libffi.a"
 fi
 
 LWJGL_BUILD_ARCH="$ABI" LWJGL_BUILD_OFFLINE=true \
