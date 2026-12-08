@@ -13,6 +13,7 @@ os_for() {  # $1 = classifier（natives-linux-loongarch64 之类）
     *-windows*)  echo windows ;;
     *-osx*|*-macos*) echo osx ;;
     *-freebsd*)  echo freebsd ;;
+    *-android*)  echo android ;;
     *-linux*)    echo linux ;;
     *)           echo "" ;;
   esac

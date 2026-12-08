@@ -2,37 +2,79 @@
 
 Qomicex 公共库集合，以及为特殊平台（loongarch64 / FreeBSD / Android）自建的 Minecraft natives。
 
+## 上游来源
+
+| 目录 | 上游 | 引用方式 |
+| --- | --- | --- |
+| `src/lwjgl3` | https://github.com/LWJGL/lwjgl3 | git submodule（`master`，3.5.0） |
+| `src/lwjgl` | https://github.com/LWJGL/lwjgl | git submodule（LWJGL 2.9.x） |
+| `src/lwjgl3-android` | https://github.com/PojavLauncherTeam/lwjgl3 | **源码内联**（vendored），分支 `wip/rebase_3.3.3`，LWJGL 3.3.3 |
+
+`src/lwjgl3-android` 直接复制源码入库（不是 submodule），只改了一处：`ci_build_android.bash` 里的 libffi 从 3.4.6 提到 3.8.0（`LIBFFI_VERSION`，可用环境变量覆盖）。
+
+```
+git submodule update --init    # 只影响 src/lwjgl 和 src/lwjgl3
+```
+
 ## 目录结构
 
 | 目录 | 用途 |
 | --- | --- |
-| `src/` | 上游源码（git submodule，`git submodule update --init`） |
-| `publish/` | 构建产物，规范 `publish/<libName>/<arch>/` |
-| `workflow/` | 构建脚本，CI 直接调用 |
+| `src/` | 上游源码（见上表） |
+| `publish/` | 构建产物，规范 `publish/<libName>/<artifactId>/<version>/<artifactId>-<version>.jar` |
+| `workflow/` | 构建/打包脚本，CI 直接调用 |
 | `docs/` | 平台支持现状与移植记录 |
+| `patches/` | 给 submodule 打的小补丁（loongarch64） |
 
 ## 产物布局
 
-与 Minecraft `libraries/org/lwjgl` 同构，前面多一层库名：`publish/<libName>/<artifactId>/<version>/<artifactId>-<version>.jar`
+与 Minecraft `libraries/org/lwjgl` 同构，前面多一层库名：
 
 ```
 publish/lwjgl/lwjgl/3.5.0/lwjgl-3.5.0.jar
 publish/lwjgl/lwjgl-natives-linux-loongarch64/3.5.0/lwjgl-natives-linux-loongarch64-3.5.0.jar
+publish/lwjgl/lwjgl-natives-android-arm64/3.3.3/lwjgl-natives-android-arm64-3.3.3.jar
 ```
 
 `publish/manifest.json` 汇总所有 jar（Minecraft `libraries` 格式，含 path/url/sha1/size），由 `workflow/manifest.sh` 生成。
 
 natives jar 内：`lib*.so` + `lib*.so.sha1` + `lib*.so.git` + 带 `LWJGL-Platform` 的 `META-INF/MANIFEST.MF`。
+Java jar 是多版本 jar：基座（JDK 8）+ `META-INF/versions/11` + `META-INF/versions/25`（FFM 后端）。
 
 ## 构建
+
+桌面 / 特殊平台（Linux、FreeBSD、loongarch64）：
 
 ```bash
 git submodule update --init
 PLATFORM=linux PLATFORM_ARCH=x64 OUT_ARCH=linux-x64 bash workflow/build-lwjgl3.sh
 ```
 
-CI 见 `.github/workflows/build.yml`，产物作为 workflow artifact 上传，不入库。
+Android（需要 `ANDROID_NDK_HOME`）：
+
+```bash
+cd src/lwjgl3-android
+LWJGL_BUILD_ARCH=arm64 bash ci_build_android.bash
+cd ../..
+bash workflow/package-android.sh arm64
+```
+
+## CI
+
+| workflow | 内容 |
+| --- | --- |
+| `.github/workflows/build-lwjgl3.yml` | linux-x64（含 Java jar）、freebsd-x64、freebsd-arm64、linux-loongarch64 + `manifest` |
+| `.github/workflows/build-lwjgl3-android.yml` | Pojav fork 的 Android natives（arm64 / arm32 / x64） |
+
+两者都**只支持手动触发**（省额度），可以只跑单个目标：
+
+```bash
+gh workflow run build-lwjgl3.yml -f only=loongarch64
+gh workflow run build-lwjgl3-android.yml -f abi=arm64
+```
+
+产物作为 workflow artifact 上传，不入库。
 
 ## 平台支持
 
-见 [docs/ports.md](docs/ports.md)。一句话版本：Fedora 与 FreeBSD x64 用上游现成包即可；**loongarch64 已能通过 CI 产出 core/glfw/openal/opengl/stb 五个 natives**（交叉编译，待真机验证）；Android 需改用 PojavLauncher 的 lwjgl3 分支。
+见 [docs/ports.md](docs/ports.md)。
