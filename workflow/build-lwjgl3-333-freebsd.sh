@@ -41,6 +41,9 @@ printf '#!/bin/sh\nexec %s "$@"\n' "$LLVM_STRIP" > crossbin-$ARCH/strip
 chmod +x crossbin-$ARCH/strip
 export PATH="$ROOT/crossbin-$ARCH:$PATH"
 
+# Linux JDK 没有 include/freebsd/jni_md.h（FreeBSD 构建脚本会找它）
+[ -e "$JAVA_HOME/include/freebsd" ] || sudo ln -s linux "$JAVA_HOME/include/freebsd"
+
 # ---------- 3. libffi / jemalloc 源码编（FreeBSD 无 jemalloc 包） ----------
 if [ ! -f "$NATIVES/org/lwjgl/libffi.a" ]; then
   curl -sfL -o /tmp/libffi.tgz https://github.com/libffi/libffi/releases/download/v3.4.6/libffi-3.4.6.tar.gz
