@@ -275,33 +275,25 @@ jobs:
           # glslang / spirv-tools 依赖一起打进 jar；RPATH 设成 $ORIGIN，让它们从解压目录互相找到。
           sudo apt-get install -y patchelf
           BASE=https://deb.debian.org/debian
-          curl -sL "$BASE/dists/trixie/main/binary-loong64/Packages.xz" -o /tmp/P.xz
-          xz -dc /tmp/P.xz > /tmp/Packages
-
-          fetch_deb() {  # $1 = 包名
-            local file
-            file=$(awk -v p="$1" 'BEGIN{RS="";FS="\n"} $0 ~ "(^|\n)Package: "p"(\n|$)" {
-                     for (i=1;i<=NF;i++) if ($i ~ /^Filename: /) print substr($i,11) }' /tmp/Packages)
-            [ -n "$file" ] || { echo "::warning::Debian 里找不到 $1，跳过"; return 1; }
-            curl -sL "$BASE/$file" -o "/tmp/$1.deb"
-            mkdir -p "/tmp/pk_$1" && dpkg -x "/tmp/$1.deb" "/tmp/pk_$1"
-          }
-
-          fetch_deb libshaderc1 || { echo "::error::没有 libshaderc1"; exit 1; }
           SDLDIR=src/lwjgl3/bin/libs/native/linux/loongarch64/org/lwjgl/shaderc
           mkdir -p "$SDLDIR"
-          cp -H "$(find /tmp/pk_libshaderc1 -name 'libshaderc.so*' | head -1)" "$SDLDIR/libshaderc.so"
 
-          # 只带 shaderc 的图形相关依赖；libc/libstdc++/libgcc 留在目标系统上
-          DEPS=$(dpkg-deb -f /tmp/libshaderc1.deb Depends \
-                 | tr ',' '\n' | sed 's/(.*//; s/ //g' \
-                 | grep -E '^(libglslang|libspirv-tools|libspirv)' || true)
-          echo "deps: $DEPS"
-          for d in $DEPS; do
-            fetch_deb "$d" && find "/tmp/pk_$d" -name '*.so*' -type f -exec cp -H {} "$SDLDIR/" \; || true
-          done
+          fetch_pool() {  # $1=pool 子目录  $2=包名匹配  $3=目标目录
+            local deb
+            deb=$(curl -sL "$BASE/$1/" | grep -o "$2" | sort -u | sort -V | tail -1)
+            [ -n "$deb" ] || { echo "::warning::$1 里没匹配到 $2"; return 0; }
+            curl -sL -o /tmp/x.deb "$BASE/$1/$deb"
+            rm -rf /tmp/x && mkdir -p /tmp/x && dpkg -x /tmp/x.deb /tmp/x
+            find /tmp/x -name '*.so*' -type f -exec cp -H {} "$3/" \;
+            echo "  + $deb"
+          }
 
-          patchelf --set-rpath '$ORIGIN' "$SDLDIR"/*.so || true
+          fetch_pool pool/main/s/shaderc      'libshaderc1_[^"]*_loong64\.deb'      "$SDLDIR"
+          fetch_pool pool/main/g/glslang      'libglslang[0-9]*_[^"]*_loong64\.deb' "$SDLDIR"
+          fetch_pool pool/main/s/spirv-tools  'libspirv[^"]*_loong64\.deb'          "$SDLDIR"
+
+          [ -e "$SDLDIR/libshaderc.so" ] || cp -H "$SDLDIR"/libshaderc.so.1* "$SDLDIR/libshaderc.so"
+          patchelf --set-rpath '$ORIGIN' "$SDLDIR"/lib*.so* || true
           ls -l "$SDLDIR"
 
       - name: Build and publish
