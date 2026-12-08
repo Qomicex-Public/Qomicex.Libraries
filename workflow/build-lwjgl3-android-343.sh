@@ -136,7 +136,7 @@ done
 
 LWJGL_BUILD_ARCH="$ABI" LWJGL_BUILD_OFFLINE=true \
   PLATFORM=linux PLATFORM_ARCH="$ABI" OUT_ARCH="android-${ABI}" EXT=so \
-  KEEP="${KEEP:-sdl stb openal jemalloc freetype vma vulkan shaderc spvc}" \
-  SHIP="${SHIP:-lwjgl lwjgl-sdl lwjgl-stb lwjgl-openal lwjgl-jemalloc lwjgl-freetype lwjgl-vma lwjgl-shaderc lwjgl-spvc}" \
+  KEEP="${KEEP:-sdl stb openal jemalloc freetype vma vulkan shaderc spvc opengl}" \
+  SHIP="${SHIP:-lwjgl lwjgl-sdl lwjgl-stb lwjgl-openal lwjgl-jemalloc lwjgl-freetype lwjgl-vma lwjgl-shaderc lwjgl-spvc lwjgl-opengl}" \
   ANT_EXTRA="-Dgcc.prefix=${SHIM}/${NDK_TARGET}${API}-" \
   bash "$ROOT/workflow/build-lwjgl3.sh"
