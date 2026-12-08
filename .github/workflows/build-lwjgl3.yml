@@ -291,6 +291,34 @@ jobs:
           fetch_pool pool/main/s/shaderc 'libshaderc1_[^"]*_loong64\.deb' "$SDLDIR"
           # Debian 的 loong64 libshaderc 把 glslang / spirv-tools 静态链进去了，不需要额外依赖
 
+      - name: Stage jemalloc/freetype/spvc for loongarch64
+        run: |
+          # 26.3+ 需要 jemalloc / freetype / spvc，上游同样没有 loong64 预编译版
+          BASE=https://deb.debian.org/debian
+          N=src/lwjgl3/bin/libs/native/linux/loongarch64/org/lwjgl
+          mkdir -p "$N/jemalloc" "$N/freetype" "$N/spvc"
+
+          fetch_pool() {  # $1=pool 子目录  $2=包名匹配  $3=目标目录
+            local deb
+            deb=$(curl -sL "$BASE/$1/" | grep -o "$2" | sort -u | sort -V | tail -1 || true)
+            [ -n "$deb" ] || { echo "::warning::$1 里没匹配到 $2"; return 0; }
+            curl -sL -o /tmp/x.deb "$BASE/$1/$deb"
+            rm -rf /tmp/x && mkdir -p /tmp/x && dpkg -x /tmp/x.deb /tmp/x
+            find /tmp/x -name '*.so*' -type f -exec cp -H {} "$3/" \;
+            echo "  + $deb"
+          }
+
+          fetch_pool pool/main/j/jemalloc    'libjemalloc2_[^"]*_loong64\.deb'        "$N/jemalloc"
+          fetch_pool pool/main/f/freetype    'libfreetype6_[^"]*_loong64\.deb'        "$N/freetype"
+          fetch_pool pool/main/s/spirv-cross 'libspirv-cross-c-shared0_[^"]*_loong64\.deb' "$N/spvc"
+
+          # LWJGL 按固定文件名 dlopen：libjemalloc.so / libfreetype.so / libspirv-cross.so
+          [ -e "$N/jemalloc/libjemalloc.so" ] || cp -H "$N/jemalloc"/libjemalloc.so.* "$N/jemalloc/libjemalloc.so"
+          [ -e "$N/freetype/libfreetype.so" ] || cp -H "$N/freetype"/libfreetype.so.* "$N/freetype/libfreetype.so"
+          [ -e "$N/spvc/libspirv-cross.so" ] || cp -H "$N/spvc"/libspirv-cross-c-shared.so.* "$N/spvc/libspirv-cross.so"
+          loongarch64-linux-gnu-strip --strip-unneeded "$N"/jemalloc/libjemalloc.so "$N"/freetype/libfreetype.so "$N"/spvc/libspirv-cross.so || true
+          ls -l "$N/jemalloc" "$N/freetype" "$N/spvc"
+
           [ -e "$SDLDIR/libshaderc.so" ] || cp -H "$SDLDIR"/libshaderc.so.1* "$SDLDIR/libshaderc.so"
           rm -f "$SDLDIR/libshaderc.so.1"     # 只是个副本，jar 里会翻倍
           loongarch64-linux-gnu-strip --strip-unneeded "$SDLDIR/libshaderc.so" || true
@@ -301,8 +329,8 @@ jobs:
           LWJGL_BUILD_ARCH: loongarch64
           LWJGL_BUILD_OFFLINE: 'true'
         run: |
-          KEEP="egl sdl shaderc opengl stb vulkan" \
-          SHIP="lwjgl lwjgl-glfw lwjgl-sdl lwjgl-shaderc lwjgl-openal lwjgl-opengl lwjgl-stb" \
+          KEEP="egl sdl shaderc jemalloc freetype spvc vma opengl stb vulkan" \
+          SHIP="lwjgl lwjgl-glfw lwjgl-sdl lwjgl-shaderc lwjgl-jemalloc lwjgl-freetype lwjgl-spvc lwjgl-vma lwjgl-openal lwjgl-opengl lwjgl-stb" \
           ANT_EXTRA="-Dgcc.libpath.opengl=$PWD/glstub" \
           PLATFORM=linux PLATFORM_ARCH=loongarch64 OUT_ARCH=linux-loongarch64 \
           bash workflow/build-lwjgl3.sh

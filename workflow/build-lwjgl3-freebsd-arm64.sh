@@ -36,18 +36,29 @@ fetch_pkg openal-soft
 fetch_pkg libglvnd
 fetch_pkg sdl3
 fetch_pkg shaderc
+fetch_pkg jemalloc
+fetch_pkg freetype2
+fetch_pkg spirv-cross
 
 cd "$ROOT"
 NATIVES=src/lwjgl3/bin/libs/native/freebsd/arm64
 mkdir -p "$NATIVES/org/lwjgl" "$NATIVES/org/lwjgl/glfw" "$NATIVES/org/lwjgl/sdl"
 mkdir -p "$NATIVES/org/lwjgl/openal" "$NATIVES/org/lwjgl/shaderc"
+mkdir -p "$NATIVES/org/lwjgl/jemalloc" "$NATIVES/org/lwjgl/freetype" "$NATIVES/org/lwjgl/spvc"
 cp -H /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 "$NATIVES/org/lwjgl/glfw/libglfw.so"
 cp -H /tmp/pkgs/openal-soft/usr/local/lib/libopenal.so.1 "$NATIVES/org/lwjgl/openal/libopenal.so"
 cp -H /tmp/pkgs/sdl3/usr/local/lib/libSDL3.so.0 "$NATIVES/org/lwjgl/sdl/libSDL3.so"
-SHADERC_SO="$(find /tmp/pkgs/shaderc -name 'libshaderc_shared.so*' -o -name 'libshaderc.so*' | head -1)"
-[ -n "$SHADERC_SO" ] || { echo "::error::shaderc 包里没有库文件"; find /tmp/pkgs/shaderc -name '*.so*' | head; exit 1; }
-cp -H "$SHADERC_SO" "$NATIVES/org/lwjgl/shaderc/libshaderc.so"
-# FreeBSD 的 libshaderc_shared 已静态包含 glslang / spirv-tools，不需要额外依赖库
+
+stage_so() {  # $1=包名  $2=目标路径  $3=匹配
+  local hit
+  hit="$(find "/tmp/pkgs/$1" -name "$3" | head -1)"
+  [ -n "$hit" ] || { echo "::error::$1 包里没匹配到 $3"; find "/tmp/pkgs/$1" -name '*.so*' | head; exit 1; }
+  cp -H "$hit" "$2"
+}
+stage_so shaderc   "$NATIVES/org/lwjgl/shaderc/libshaderc.so"   'libshaderc_shared.so*'
+stage_so jemalloc  "$NATIVES/org/lwjgl/jemalloc/libjemalloc.so" 'libjemalloc.so*'
+stage_so freetype2 "$NATIVES/org/lwjgl/freetype/libfreetype.so" 'libfreetype.so*'
+stage_so spirv-cross "$NATIVES/org/lwjgl/spvc/libspirv-cross.so" 'libspirv-cross-c-shared.so*'
 # opengl 模块链接时写死 -L/usr/local/lib -lGL，给链接器放一份 arm64 的 libGL
 GL_SO="$(find /tmp/pkgs -name 'libGL.so' | head -1)"   # libglvnd 里是符号链接，别加 -type f
 [ -n "$GL_SO" ] || { echo "::error::预编译包里没有 libGL.so.1"; find /tmp/pkgs -name 'libGL*' | head; exit 1; }
@@ -90,7 +101,7 @@ file /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 /tmp/pkgs/openal-soft/usr/local/l
 # 在 Linux 主机上 ant 会检测成 platform=linux，必须显式 -Dplatform=freebsd 才走 FreeBSD 的构建脚本。
 LWJGL_BUILD_ARCH=arm64 LWJGL_BUILD_OFFLINE=true \
   PLATFORM=freebsd PLATFORM_ARCH=arm64 OUT_ARCH=freebsd-arm64 EXT=so \
-  KEEP="egl sdl shaderc opengl stb vulkan" \
-  SHIP="lwjgl lwjgl-glfw lwjgl-sdl lwjgl-shaderc lwjgl-openal lwjgl-opengl lwjgl-stb" \
+  KEEP="egl sdl shaderc jemalloc freetype spvc vma opengl stb vulkan" \
+  SHIP="lwjgl lwjgl-glfw lwjgl-sdl lwjgl-shaderc lwjgl-jemalloc lwjgl-freetype lwjgl-spvc lwjgl-vma lwjgl-openal lwjgl-opengl lwjgl-stb" \
   ANT_EXTRA="-Dplatform=freebsd" \
   bash "$ROOT/workflow/build-lwjgl3.sh"
