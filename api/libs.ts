@@ -5,11 +5,11 @@ import { publishDir, upstreamBase } from './manifest'
 
 export const routes = new Hono()
 
-// GET /api/libs/<lib>/<artifact>/<version>/<file>.jar
-routes.get('/api/libs/*', async (c) => {
+// GET /file/<lib>/<artifact>/<version>/<file>.jar
+routes.get('/file/*', async (c) => {
   let rel: string
   try {
-    rel = decodeURIComponent(c.req.path.slice('/api/libs/'.length))
+    rel = decodeURIComponent(c.req.path.slice('/file/'.length))
   } catch {
     return c.json({ error: 'bad path' }, 400)
   }

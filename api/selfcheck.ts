@@ -8,11 +8,15 @@ import app from '../index'
 
 const root = await mkdtemp(join(tmpdir(), 'libs-api-'))
 process.env.PUBLISH_DIR = root
+process.env.DOCS_DIR = join(root, 'docs')
 
 const rel = 'lwjgl/lwjgl-natives-linux-loongarch64/3.5.0/lwjgl-natives-linux-loongarch64-3.5.0.jar'
 const body = 'not-a-real-jar'
 await mkdir(join(root, 'lwjgl/lwjgl-natives-linux-loongarch64/3.5.0'), { recursive: true })
 await writeFile(join(root, rel), body)
+const md = '# ports\n'
+await mkdir(join(root, 'docs'), { recursive: true })
+await writeFile(join(root, 'docs', 'ports.md'), md)
 
 const origin = 'http://test'
 const json = async (path: string) => (await app.request(origin + path)).json()
@@ -24,18 +28,31 @@ assert.equal(lib.name, 'org.lwjgl:lwjgl:3.5.0:natives-linux-loongarch64')
 assert.equal(lib.downloads.artifact.path, rel)
 assert.equal(lib.downloads.artifact.size, Buffer.byteLength(body))
 assert.equal(lib.downloads.artifact.sha1, createHash('sha1').update(body).digest('hex'))
-assert.equal(lib.downloads.artifact.url, `${origin}/api/libs/${rel}`)
+assert.equal(lib.downloads.artifact.url, `${origin}/file/${rel}`)
 assert.deepEqual(lib.rules, [{ action: 'allow', os: { name: 'linux' } }])
 
 assert.equal(((await json('/api/libraries?os=linux&q=lwjgl')) as any).libraries.length, 1)
 assert.equal(((await json('/api/libraries?os=windows')) as any).libraries.length, 0)
 
-const dl = await app.request(`${origin}/api/libs/${rel}`)
+const dl = await app.request(`${origin}/file/${rel}`)
 assert.equal(dl.status, 200)
 assert.equal(await dl.text(), body)
 assert.equal(dl.headers.get('content-type'), 'application/java-archive')
 
-assert.equal((await app.request(`${origin}/api/libs/..%2Fsecret.jar`)).status, 400)
+assert.equal((await app.request(`${origin}/file/..%2Fsecret.jar`)).status, 400)
+
+const docs = (await json('/api/docs')) as any
+assert.equal(docs.docs.length, 1)
+assert.equal(docs.docs[0].path, 'ports.md')
+assert.equal(docs.docs[0].url, `${origin}/docs/ports.md`)
+assert.equal(docs.docs[0].size, Buffer.byteLength(md))
+
+const doc = await app.request(`${origin}/docs/ports.md`)
+assert.equal(doc.status, 200)
+assert.equal(await doc.text(), md)
+assert.match(doc.headers.get('content-type') ?? '', /markdown/)
+
+assert.equal((await app.request(`${origin}/docs/..%2Fsecret.md`)).status, 400)
 assert.equal((await app.request(`${origin}/api`)).status, 200)
 
 console.log('selfcheck OK')

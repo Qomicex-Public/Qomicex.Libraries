@@ -13,10 +13,15 @@ type Source = 'publish' | 'upstream' | 'none'
 
 const TTL = 60_000
 
-/** jar 与 manifest 的上游，默认 GitHub raw；国内直连不通时由本服务代理。 */
-export const upstreamBase = () =>
-  (process.env.UPSTREAM_BASE ??
-    'https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish').replace(/\/+$/, '')
+/** 仓库 raw 根，默认 GitHub raw；国内直连不通时由本服务代理。 */
+export const repoRaw = () =>
+  (
+    process.env.REPO_RAW ??
+    `https://raw.githubusercontent.com/${process.env.REPO ?? 'Qomicex-Public/Qomicex.Libraries'}/${process.env.BRANCH ?? 'main'}`
+  ).replace(/\/+$/, '')
+
+/** jar 与 manifest 的上游。 */
+export const upstreamBase = () => (process.env.UPSTREAM_BASE ?? `${repoRaw()}/publish`).replace(/\/+$/, '')
 
 /** 本地 publish 目录；Vercel 上没有该目录时走上游 manifest。 */
 export const publishDir = () => process.env.PUBLISH_DIR ?? join(process.cwd(), 'publish')
@@ -119,7 +124,7 @@ export function withOrigin(libs: Library[], origin: string): Library[] {
     if (!artifact?.path) return lib
     return {
       ...lib,
-      downloads: { artifact: { ...artifact, url: `${origin}/api/libs/${artifact.path}` } },
+      downloads: { artifact: { ...artifact, url: `${origin}/file/${artifact.path}` } },
     }
   })
 }
@@ -130,7 +135,8 @@ routes.get('/api', (c) =>
   c.json({
     manifest: '/api/manifest.json',
     libraries: '/api/libraries?os=linux&q=lwjgl',
-    download: '/api/libs/<path>',
+    download: '/file/<path>',
+    docs: '/api/docs',
   }),
 )
 

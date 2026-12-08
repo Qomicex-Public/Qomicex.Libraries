@@ -25,6 +25,7 @@ git submodule update --init    # 只影响 src/lwjgl 和 src/lwjgl3
 | `workflow/` | 构建/打包脚本，CI 直接调用 |
 | `docs/` | 平台支持现状与移植记录 |
 | `patches/` | 给 submodule 打的小补丁（loongarch64） |
+| `api/` | Vercel 上的 Hono 接口（manifest / jar 下载 / 文档），见 [api/README.md](api/README.md) |
 
 ## 产物布局
 
