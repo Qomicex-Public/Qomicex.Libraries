@@ -101,7 +101,7 @@ jobs:
         shell: cpa.sh {0}
         run: |
           sudo pkg update
-          sudo pkg install -y openjdk8 apache-ant git curl gmake zstd bash cmake \
+          sudo pkg install -y openjdk8 apache-ant git curl gmake zstd bash cmake libffi \
             gtk3 dbus libX11 libXrandr libXinerama libXcursor libXi libXext
 
       - name: Build and publish

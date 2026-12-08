@@ -11,11 +11,9 @@ NATIVES="src/lwjgl3/bin/libs/native/freebsd/arm64"
 mkdir -p "$NATIVES/org/lwjgl" "$NATIVES/org/lwjgl/glfw" "$NATIVES/org/lwjgl/openal"
 
 # LWJGL 的 libffi.a / libglfw.so / libopenal.so 是 build.lwjgl.org 上按平台预编译的，没有 freebsd-arm64。
-# libffi 必须是 3.8.0：上游 vendored 的 ffi.h 里有 ffi_call_plan_* 等 3.8 才有的符号。
-curl -sL -o /tmp/libffi.tgz https://github.com/libffi/libffi/releases/download/v3.8.0/libffi-3.8.0.tar.gz
-tar -xzf /tmp/libffi.tgz -C /tmp
-( cd /tmp/libffi-3.8.0 && ./configure --disable-shared --enable-static && make -j"$JOBS" )
-cp /tmp/libffi-3.8.0/.libs/libffi.a "$NATIVES/org/lwjgl/libffi.a"
+# libffi 用 ports 里的（版本正好是 3.8.0，与上游 vendored 的 ffi.h 一致）；自己编会在 libtool
+# 探测 `-print-multi-os-directory` 时失败（clang 不支持这个 gcc 选项）。
+cp /usr/local/lib/libffi.a "$NATIVES/org/lwjgl/libffi.a"
 
 # glfw：X11 在运行时 dlopen，编译期只要头文件
 git clone --depth 1 https://github.com/LWJGL-CI/glfw.git /tmp/glfw-src
