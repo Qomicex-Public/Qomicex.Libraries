@@ -36,9 +36,9 @@ fetch_pkg openal-soft
 fetch_pkg libglvnd
 fetch_pkg sdl3
 fetch_pkg shaderc
-fetch_pkg jemalloc
 fetch_pkg freetype2
 fetch_pkg spirv-cross
+# FreeBSD 没有 jemalloc 包（14 起从 base 移除），下面用源码交叉编
 
 cd "$ROOT"
 NATIVES=src/lwjgl3/bin/libs/native/freebsd/arm64
@@ -56,7 +56,6 @@ stage_so() {  # $1=包名  $2=目标路径  $3=匹配
   cp -H "$hit" "$2"
 }
 stage_so shaderc   "$NATIVES/org/lwjgl/shaderc/libshaderc.so"   'libshaderc_shared.so*'
-stage_so jemalloc  "$NATIVES/org/lwjgl/jemalloc/libjemalloc.so" 'libjemalloc.so*'
 stage_so freetype2 "$NATIVES/org/lwjgl/freetype/libfreetype.so" 'libfreetype.so*'
 stage_so spirv-cross "$NATIVES/org/lwjgl/spvc/libspirv-cross.so" 'libspirv-cross-c-shared.so*'
 # opengl 模块链接时写死 -L/usr/local/lib -lGL，给链接器放一份 arm64 的 libGL
@@ -94,6 +93,19 @@ if [ ! -f /tmp/libffi-out/lib/libffi.a ]; then
     && make -j"$JOBS" && make install )
 fi
 cp /tmp/libffi-out/lib/libffi.a "$NATIVES/org/lwjgl/libffi.a"
+
+# 6. jemalloc：FreeBSD 14 起 base 不再带，ports 里也没有独立包，用源码交叉编
+if [ ! -f "$NATIVES/org/lwjgl/jemalloc/libjemalloc.so" ]; then
+  JEMALLOC_VERSION=5.3.0
+  curl -sL -o /tmp/jemalloc.tar.bz2 \
+    "https://github.com/jemalloc/jemalloc/releases/download/$JEMALLOC_VERSION/jemalloc-$JEMALLOC_VERSION.tar.bz2"
+  tar -xjf /tmp/jemalloc.tar.bz2 -C /tmp
+  ( cd "/tmp/jemalloc-$JEMALLOC_VERSION" \
+    && CC="$ROOT/crossbin/clang" ./configure --host=aarch64-unknown-freebsd14.4 \
+         --prefix="/tmp/jemalloc-$JEMALLOC_VERSION/out" \
+    && make -j"$JOBS" )
+  cp -H "/tmp/jemalloc-$JEMALLOC_VERSION/lib/libjemalloc.so.2" "$NATIVES/org/lwjgl/jemalloc/libjemalloc.so"
+fi
 
 file /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 /tmp/pkgs/openal-soft/usr/local/lib/libopenal.so.1
 

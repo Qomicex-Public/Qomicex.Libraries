@@ -290,6 +290,10 @@ jobs:
 
           fetch_pool pool/main/s/shaderc 'libshaderc1_[^"]*_loong64\.deb' "$SDLDIR"
           # Debian 的 loong64 libshaderc 把 glslang / spirv-tools 静态链进去了，不需要额外依赖
+          [ -e "$SDLDIR/libshaderc.so" ] || cp -H "$SDLDIR"/libshaderc.so.1* "$SDLDIR/libshaderc.so"
+          rm -f "$SDLDIR/libshaderc.so.1"     # 只是个副本，jar 里会翻倍
+          loongarch64-linux-gnu-strip --strip-unneeded "$SDLDIR/libshaderc.so" || true
+          ls -l "$SDLDIR"
 
       - name: Stage jemalloc/freetype/spvc for loongarch64
         run: |
@@ -318,11 +322,6 @@ jobs:
           [ -e "$N/spvc/libspirv-cross.so" ] || cp -H "$N/spvc"/libspirv-cross-c-shared.so.* "$N/spvc/libspirv-cross.so"
           loongarch64-linux-gnu-strip --strip-unneeded "$N"/jemalloc/libjemalloc.so "$N"/freetype/libfreetype.so "$N"/spvc/libspirv-cross.so || true
           ls -l "$N/jemalloc" "$N/freetype" "$N/spvc"
-
-          [ -e "$SDLDIR/libshaderc.so" ] || cp -H "$SDLDIR"/libshaderc.so.1* "$SDLDIR/libshaderc.so"
-          rm -f "$SDLDIR/libshaderc.so.1"     # 只是个副本，jar 里会翻倍
-          loongarch64-linux-gnu-strip --strip-unneeded "$SDLDIR/libshaderc.so" || true
-          ls -l "$SDLDIR"
 
       - name: Build and publish
         env:
