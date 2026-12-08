@@ -8,8 +8,8 @@
 | --- | --- | --- |
 | Fedora (x64/arm64) | 就是 Linux | 上游 `natives-linux` / `natives-linux-arm64` 直接可用，不用自己编 |
 | FreeBSD x64 | 上游支持 | CI 用 FreeBSD VM 自建，已跑通（26.3 的完整模块集） |
-| FreeBSD arm64 | 只有 x86-64 构建脚本 | x86 交叉编译，4 分钟；已带 `sdl` + `shaderc`；`jemalloc/freetype/spvc/vma` 仍缺 |
-| loongarch64 (Linux) | 上游不支持 | 交叉编译 + 补丁，已跑通；已带 `sdl` + `shaderc`；`jemalloc/freetype/spvc/vma` 仍缺 |
+| FreeBSD arm64 | 只有 x86-64 构建脚本 | x86 交叉编译，4 分钟；**26.3/26.4 完整模块集**（含 sdl/shaderc/jemalloc/freetype/spvc/vma） |
+| loongarch64 (Linux) | 上游不支持 | 交叉编译 + 补丁；**26.3/26.4 完整模块集** |
 | Android | Pojav fork（3.3.3 + GLFW + LWJGLX） | 只能覆盖 **MC ≤1.21.x**；MC 26.3+ 需要 SDL3 的 Android 后端，属新移植 |
 | LWJGL2 (MC ≤1.12) | 只有 x86/x64 原生代码 | loongarch/Android 上是死路 |
 
@@ -75,6 +75,24 @@ gh workflow run build-lwjgl3-android.yml -f abi=arm64
 产物 `publish/lwjgl/<lib>-natives-android-<abi>/3.3.3/<...>.jar`，实测 arm64 出了 core / glfw / openal / opengl / opengles / stb / freetype / shaderc / nanovg / nuklear / par / tinyfd / vma。
 
 ELF 校验：`OSABI=0 (SysV/Android)`、`e_machine=183 (AArch64)`。
+
+## 交叉平台如何补齐 26.3+ 的模块
+
+26.3 起 Vulkan 渲染依赖 `shaderc`，26.4 起 Vulkan 成为默认渲染器，shaderc 变成强制；
+同时模块集换成 `lwjgl / sdl / opengl / openal / stb / jemalloc / freetype / shaderc / spvc / vma / vulkan`（glfw 已移除，但仍保留给 ≤1.21）。
+
+上游 `build.lwjgl.org` 只有 x64 的预编译库，两个交叉平台的来源：
+
+| 模块 | loongarch64 | freebsd-arm64 |
+| --- | --- | --- |
+| `sdl` | Debian `libsdl3-0` | FreeBSD pkg `sdl3` |
+| `shaderc` | Debian `libshaderc1`（glslang/spirv-tools 静态内置） | FreeBSD pkg `shaderc`（库名 `libshaderc_shared.so`） |
+| `jemalloc` | Debian `libjemalloc2` | **源码交叉编译**（14 起移出 base，ports 无独立包） |
+| `freetype` | Debian `libfreetype6` | FreeBSD pkg `freetype2` |
+| `spvc` | Debian `libspirv-cross-c-shared0` | FreeBSD pkg `spirv-cross` |
+| `vma` | 仓库自带头文件，用交叉 g++ 编 | 同左；需给 clang 指 sysroot 里的 libc++ 头（`-isystem $SYSROOT/usr/include/c++/v1 -stdlib=libc++`） |
+
+`libfreetype` 来自发行版，会依赖 libpng/zlib/brotli 等基础库（目标系统通常都有），与 LWJGL 自己编的最小 freetype 略有差异。
 
 ## shaderc（26.3+ 必需）
 
