@@ -1,8 +1,21 @@
 diff --git a/config/build-definitions.xml b/config/build-definitions.xml
-index 6fc8796..66cbe47 100644
+index 6fc8796..fafd1d3 100644
 --- a/config/build-definitions.xml
 +++ b/config/build-definitions.xml
-@@ -114,6 +114,9 @@ This script is included in /build.xml and /config/update-dependencies.xml.
+@@ -36,6 +36,12 @@ This script is included in /build.xml and /config/update-dependencies.xml.
+     </condition>
+ 
+     <!-- Normalize os.arch -->
++    <condition property="build.arch.x64|x86" value="true">
++        <and>
++            <not><isset property="build.arch.arm"/></not>
++        </and>
++    </condition>
++
+     <condition property="build.arch" value="arm64" unless:set="build.arch"><and>     <isset property="build.arch.arm"/>      <istrue  value="${is64Bit}"/></and></condition>
+     <condition property="build.arch" value="arm32" unless:set="build.arch"><and>     <isset property="build.arch.arm"/>      <isfalse value="${is64Bit}"/></and></condition>
+     <condition property="build.arch" value="x64"   unless:set="build.arch"><and><not><isset property="build.arch.arm"/></not><istrue  value="${is64Bit}"/></and></condition>
+@@ -114,6 +120,9 @@ This script is included in /build.xml and /config/update-dependencies.xml.
      <condition property="platform.linux">
          <os name="Linux"/>
      </condition>
@@ -12,7 +25,7 @@ index 6fc8796..66cbe47 100644
      <condition property="platform.macos">
          <os name="Mac OS X"/>
      </condition>
-@@ -122,6 +125,7 @@ This script is included in /build.xml and /config/update-dependencies.xml.
+@@ -122,6 +131,7 @@ This script is included in /build.xml and /config/update-dependencies.xml.
      </condition>
  
      <property name="platform" value="linux" if:set="platform.linux"/>
@@ -20,7 +33,7 @@ index 6fc8796..66cbe47 100644
      <property name="platform" value="macos" if:set="platform.macos"/>
      <property name="platform" value="windows" if:set="platform.windows"/>
  
-@@ -129,6 +133,7 @@ This script is included in /build.xml and /config/update-dependencies.xml.
+@@ -129,6 +139,7 @@ This script is included in /build.xml and /config/update-dependencies.xml.
      <property name="platform.remote" value="${platform}"/>
  
      <property name="platform.linux.remote" value="linux"/>
