@@ -21,12 +21,18 @@ NDK="${ANDROID_NDK_HOME:-$(ls -d /usr/local/lib/android/sdk/ndk/* | sort -V | ta
 BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
 TOOL="${BIN}/${NDK_TARGET}${API}-"
 
-# LWJGL 的构建脚本按 ${gcc.prefix}gcc / g++ / strip 找工具；NDK 里是 <target><api>-clang
+# LWJGL 的构建脚本按 ${gcc.prefix}gcc / g++ / strip 找工具；NDK 里是 <target><api>-clang。
+# 注意不能直接软链 NDK 的 *-clang：那是个脚本，会按自身所在目录去找真 clang。改成自己写包装。
 SHIM=/tmp/ndkbin
 mkdir -p "$SHIM"
-ln -sf "${TOOL}clang"   "${SHIM}/${NDK_TARGET}${API}-gcc"
-ln -sf "${TOOL}clang++" "${SHIM}/${NDK_TARGET}${API}-g++"
-ln -sf "${BIN}/llvm-strip" "${SHIM}/${NDK_TARGET}${API}-strip"
+for pair in "gcc:clang" "g++:clang++"; do
+  name="${pair%%:*}"; real="${pair##*:}"
+  printf '#!/bin/sh\nexec %s/%s --target=%s%s "$@"\n' "$BIN" "$real" "$NDK_TARGET" "$API" > "$SHIM/${NDK_TARGET}${API}-${name}"
+  chmod +x "$SHIM/${NDK_TARGET}${API}-${name}"
+done
+printf '#!/bin/sh\nexec %s/llvm-strip "$@"\n' "$BIN" > "$SHIM/${NDK_TARGET}${API}-strip"
+chmod +x "$SHIM/${NDK_TARGET}${API}-strip"
+"$SHIM/${NDK_TARGET}${API}-gcc" --version | head -1
 
 NATIVES="src/lwjgl3/bin/libs/native/linux/${ABI}/org/lwjgl"
 mkdir -p "$NATIVES"
