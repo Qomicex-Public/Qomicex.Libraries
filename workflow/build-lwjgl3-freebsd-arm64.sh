@@ -101,7 +101,7 @@ if [ ! -f "$NATIVES/org/lwjgl/jemalloc/libjemalloc.so" ]; then
     "https://github.com/jemalloc/jemalloc/releases/download/$JEMALLOC_VERSION/jemalloc-$JEMALLOC_VERSION.tar.bz2"
   tar -xjf /tmp/jemalloc.tar.bz2 -C /tmp
   ( cd "/tmp/jemalloc-$JEMALLOC_VERSION" \
-    && CC="$ROOT/crossbin/clang" ./configure --host=aarch64-unknown-freebsd14.4 \
+    && CC="$ROOT/crossbin/clang" ./configure --host=aarch64-unknown-freebsd14.4 --disable-cxx \
          --prefix="/tmp/jemalloc-$JEMALLOC_VERSION/out" \
     && make -j"$JOBS" )
   cp -H "/tmp/jemalloc-$JEMALLOC_VERSION/lib/libjemalloc.so.2" "$NATIVES/org/lwjgl/jemalloc/libjemalloc.so"
