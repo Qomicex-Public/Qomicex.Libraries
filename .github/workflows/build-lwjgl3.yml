@@ -262,8 +262,9 @@ jobs:
           echo "using $DEB"
           curl -sL -o /tmp/sdl3.deb "$SITE/$DEB"
           mkdir -p /tmp/sdl3 && dpkg -x /tmp/sdl3.deb /tmp/sdl3
-          SDL_SO="$(find /tmp/sdl3 -name 'libSDL3.so.0' -type f | head -1)"
-          [ -n "$SDL_SO" ] || { echo "::error::包里没有 libSDL3.so.0"; find /tmp/sdl3 -name 'libSDL3*'; exit 1; }
+          SDL_SO="$(find /tmp/sdl3 -name 'libSDL3.so.0.*' -type f | head -1)"
+          [ -n "$SDL_SO" ] || SDL_SO="$(find /tmp/sdl3 -name 'libSDL3.so*' | head -1)"
+          [ -n "$SDL_SO" ] || { echo "::error::包里没有 libSDL3.so"; find /tmp/sdl3 -name 'libSDL3*'; exit 1; }
           mkdir -p src/lwjgl3/bin/libs/native/linux/loongarch64/org/lwjgl/sdl
           cp -H "$SDL_SO" src/lwjgl3/bin/libs/native/linux/loongarch64/org/lwjgl/sdl/libSDL3.so
           file src/lwjgl3/bin/libs/native/linux/loongarch64/org/lwjgl/sdl/libSDL3.so
