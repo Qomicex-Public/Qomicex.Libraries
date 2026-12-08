@@ -66,9 +66,15 @@ jobs:
         if: inputs.abi == '' || contains(inputs.abi, matrix.abi)
         run: bash workflow/package-android.sh "${{ matrix.abi }}"
 
+      - name: Regenerate manifest (all platforms + this build)
+        if: inputs.abi == '' || contains(inputs.abi, matrix.abi)
+        run: bash workflow/manifest.sh
+
       - uses: actions/upload-artifact@v4
         if: inputs.abi == '' || contains(inputs.abi, matrix.abi)
         with:
           name: natives-android-${{ matrix.abi }}
-          path: publish/
+          path: |
+            publish/lwjgl/*natives-android-${{ matrix.abi }}
+            publish/manifest.json
           if-no-files-found: error
