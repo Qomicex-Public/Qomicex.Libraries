@@ -114,7 +114,7 @@ unzip -o -j /tmp/shaderc.zip -d "$NATIVES/shaderc" >/dev/null
 
 LWJGL_BUILD_ARCH="$ABI" LWJGL_BUILD_OFFLINE=true \
   PLATFORM=linux PLATFORM_ARCH="$ABI" OUT_ARCH="android-${ABI}" EXT=so \
-  KEEP="${KEEP:-sdl stb jemalloc freetype vma vulkan shaderc}" \
-  SHIP="${SHIP:-lwjgl lwjgl-sdl lwjgl-stb lwjgl-jemalloc lwjgl-freetype lwjgl-vma lwjgl-shaderc}" \
+  KEEP="${KEEP:-sdl stb openal jemalloc freetype vma vulkan shaderc}" \
+  SHIP="${SHIP:-lwjgl lwjgl-sdl lwjgl-stb lwjgl-openal lwjgl-jemalloc lwjgl-freetype lwjgl-vma lwjgl-shaderc}" \
   ANT_EXTRA="-Dgcc.prefix=${SHIM}/${NDK_TARGET}${API}-" \
   bash "$ROOT/workflow/build-lwjgl3.sh"

@@ -52,9 +52,14 @@ jobs:
           ABI: ${{ inputs.abi }}
         run: bash workflow/build-lwjgl3-android-343.sh
 
+      - name: Regenerate manifest (includes the other platforms already in publish/)
+        run: bash workflow/manifest.sh
+
       - uses: actions/upload-artifact@v4
         with:
           name: android-343-${{ inputs.abi }}
-          # 只传 android 的产物：仓库里 publish/ 已经有别的平台的 jar
-          path: publish/lwjgl/*natives-android-*
+          # 只传 android 的产物 + 重新生成的 manifest
+          path: |
+            publish/lwjgl/*natives-android-*
+            publish/manifest.json
           if-no-files-found: error
