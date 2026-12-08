@@ -52,12 +52,9 @@ if [ ! -f "$NATIVES/org/lwjgl/glfw/libglfw.so" ]; then
 fi
 
 if [ ! -f "$NATIVES/org/lwjgl/openal/libopenal.so" ]; then
-  [ -d /tmp/openal-src ] || git clone --depth 1 https://github.com/LWJGL-CI/openal-soft.git /tmp/openal-src
-  build_cmake /tmp/openal-src /tmp/openal-build \
-    -DALSOFT_EXAMPLES=OFF -DALSOFT_TESTS=OFF -DALSOFT_UTILS=OFF \
-    -DALSOFT_BACKEND_SDL2=OFF -DALSOFT_BACKEND_SDL3=OFF -DALSOFT_BACKEND_WAVE=OFF
-  mkdir -p "$NATIVES/org/lwjgl/openal"
-  cp -H "$(find /tmp/openal-build -name 'libopenal.so.*.*' -type f | head -1)" "$NATIVES/org/lwjgl/openal/libopenal.so"
+  # 不自己编 OpenAL Soft：Ubuntu 22.04 的 GCC 11 过不了它的 C++23 ranges 代码。
+  # 用 Debian arm64 的 libopenal1（与 freebsd-arm64 的做法一致）。
+  :
 fi
 
 # ---------- 3. Debian arm64 包：sdl / jemalloc / freetype / shaderc / spvc / libGL ----------
@@ -72,12 +69,15 @@ fetch_pool() {  # $1=pool 子目录  $2=包名匹配  $3=目标目录
   echo "  + $deb"
 }
 
-mkdir -p "$NATIVES"/{sdl,jemalloc,freetype,shaderc,spvc}
+mkdir -p "$NATIVES"/{sdl,jemalloc,freetype,shaderc,spvc,openal}
 fetch_pool pool/main/libs/libsdl3     "libsdl3-0_[^\"]*_${DEB_ARCH}\.deb"            "$NATIVES/sdl"
 fetch_pool pool/main/j/jemalloc       "libjemalloc2_[^\"]*_${DEB_ARCH}\.deb"          "$NATIVES/jemalloc"
 fetch_pool pool/main/f/freetype       "libfreetype6_[^\"]*_${DEB_ARCH}\.deb"          "$NATIVES/freetype"
 fetch_pool pool/main/s/shaderc        "libshaderc1_[^\"]*_${DEB_ARCH}\.deb"           "$NATIVES/shaderc"
 fetch_pool pool/main/s/spirv-cross    "libspirv-cross-c-shared0_[^\"]*_${DEB_ARCH}\.deb" "$NATIVES/spvc"
+fetch_pool pool/main/o/openal-soft    "libopenal1_[^\"]*_${DEB_ARCH}\.deb"            "$NATIVES/openal"
+
+[ -e "$NATIVES/openal/libopenal.so" ]     || cp -H "$NATIVES"/openal/libopenal.so.*      "$NATIVES/openal/libopenal.so"
 
 [ -e "$NATIVES/sdl/libSDL3.so" ]          || cp -H "$NATIVES"/sdl/libSDL3.so.0*        "$NATIVES/sdl/libSDL3.so"
 [ -e "$NATIVES/jemalloc/libjemalloc.so" ] || cp -H "$NATIVES"/jemalloc/libjemalloc.so.* "$NATIVES/jemalloc/libjemalloc.so"
