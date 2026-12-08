@@ -121,7 +121,7 @@ if [ ! -f "$NATIVES/spvc/libspirv-cross.so" ]; then
     -DCMAKE_BUILD_TYPE=Release \
     -DSPIRV_CROSS_ENABLE_TESTS=OFF -DSPIRV_CROSS_ENABLE_GLSL=ON -DSPIRV_CROSS_ENABLE_CPP=ON \
     -DSPIRV_CROSS_ENABLE_C_API=ON -DSPIRV_CROSS_ENABLE_UTIL=ON >&2
-  cmake --build /tmp/spvc-build --target spirv-cross-c-shared -j"$(nproc)" >&2
+  cmake --build /tmp/spvc-build -j"$(nproc)" >&2
   mkdir -p "$NATIVES/spvc"
   cp -H "$(find /tmp/spvc-build -name 'libspirv-cross-c-shared.so*' -type f | head -1)" "$NATIVES/spvc/libspirv-cross.so"
 fi
