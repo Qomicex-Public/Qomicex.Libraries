@@ -1,0 +1,6 @@
+# 只部署 API 相关文件；src/ 是 259MB 的上游源码，Vercel 用不到
+src/
+.github/
+patches/
+workflow/
+.memory/
