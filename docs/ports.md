@@ -93,10 +93,18 @@ liblwjgl.so.sha1         库文件 SHA-1
 liblwjgl.so.git          产出该库的源码 revision
 ```
 
-主 jar：`org/lwjgl/**.class` + `META-INF/MANIFEST.MF` + `META-INF/INDEX.LIST` + 当前平台 `<lib>.so.sha1`（官方主 jar 同样带各平台 `.sha1`）。
+主 jar：`org/lwjgl/**.class` + `META-INF/MANIFEST.MF`（`Multi-Release: true`）+ `META-INF/INDEX.LIST` + 当前平台 `<lib>.so.sha1`（官方主 jar 同样带各平台 `.sha1`）。
+
+主 jar 是**多版本 jar**，与 Java 17–25 的官方产物一致：
+
+- 基座类用 JDK 8 编（`JAVA8_HOME` 提供 `rt.jar` 作 bootclasspath）
+- `META-INF/versions/11/` — 9 个类（`VersionImpl`、`Pointer`、`StackWalkUtil`、`CheckIntrinsics`）
+- `META-INF/versions/25/` — 138 个类（FFM 内存后端）
+
+只有 `linux-x64` job 负责产出 Java jar（`JAVA_JARS=1`），其余平台只出 natives，避免同名 jar 互相覆盖。
 
 - `SHIP` 变量控制发布哪几个模块（默认上面 5 个），其余 binding 即使编出来也不打包。
-- 与官方 jar 的差异：没有 `META-INF/versions/9/module-info.class`（要 JDK 9+ 跑 `ant release` 才生成，放在 classpath 上的启动器不受影响）；主 jar 只有 Java 8 变体类，没有 FFM 多版本类，运行时走 Unsafe/JNI。MC 在 Java 8–21 上没问题，Java 24+ 若禁用 Unsafe 会失效。
+- 与官方 jar 的差异：natives jar 里没有 `META-INF/versions/9/module-info.class`（要 JDK 9+ 跑 `ant release` 才生成，放在 classpath 上的启动器不受影响）。主 jar 的多版本类齐全（11/25），Java 17–25 正常，Java 24+ 禁用 Unsafe 时走 FFM 后端。
 
 ### 未验证
 
