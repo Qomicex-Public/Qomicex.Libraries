@@ -8,7 +8,7 @@
 | FreeBSD x64 | 上游支持 | CI 里用 FreeBSD VM 自建，已跑通 |
 | FreeBSD arm64 | **CI 已产出全部 MC 所需 natives** | x86 交叉编译，4 分钟；未在真机验证 |
 | loongarch64 (Linux) | **CI 已产出全部 MC 所需 natives** | 见下，交叉编译，未在真机验证 |
-| Android | 上游无支持：LWJGL3 走 GLFW/X11/GLX，Android 只有 EGL/GLES | 从这两个仓库编不出来，需要 PojavLauncher 那条线 |
+| Android | **已拉取 Pojav 的 fork**：`src/lwjgl3-android`（分支 `wip/rebase_3.3.3`，LWJGL 3.3.3 + NDK 构建脚本） | 还没接进 CI，见下 |
 | LWJGL2 (MC ≤1.12) | 只有 x86/x64 原生代码 | loongarch/Android 上是死路 |
 
 ## FreeBSD arm64 实现
@@ -30,6 +30,26 @@
 ### 未验证
 
 从没在真实 FreeBSD arm64 上跑过；`libGL` 只是一个供链接用的 arm64 副本，运行时用系统的。
+
+## Android（PojavLauncher fork）
+
+`src/lwjgl3-android` = `https://github.com/PojavLauncherTeam/lwjgl3`，分支 **`wip/rebase_3.3.3`**（`39272d4`）。
+
+选它的理由：
+
+- `gradle.properties` 里 `lwjglVersion=3.3.3`，和 Minecraft 1.21 用的 LWJGL 版本一致
+- 带 `ci_build_android.bash`：`ANDROID=1 LWJGL_BUILD_OFFLINE=1`，用 NDK 交叉编 `arm64 / arm32 / x86 / x64`（`aarch64-linux-android` 等三元组），libffi 3.4.6
+- 是仓库默认分支，最后一次提交 2025-02（含 `ALC.createCapabilities` 修复）
+
+对比分支：
+
+| 分支 | 版本 | 说明 |
+| --- | --- | --- |
+| `wip/rebase_3.3.3` | 3.3.3 | **已选**，最新，对齐现代 MC |
+| `3.3.1` | 3.3.1 | Pojav 旧发布线用的稳定分支（2023-12），MC 1.16–1.19 时代 |
+| `android` / `androidport` / `master` | — | 2017–2023 的古早实验分支，别用 |
+
+构建入口是 `ci_build_android.bash`，需要 `ANDROID_NDK_HOME` 和 `LWJGL_BUILD_ARCH`。还没接进 CI，也没有产出 `publish/lwjgl/*-natives-android-*`。
 
 ## loongarch64 实现
 
