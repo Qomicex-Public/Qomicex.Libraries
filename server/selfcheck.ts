@@ -1,7 +1,7 @@
 // 自检：bun server/selfcheck.ts（或 npm run check）
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import app from '../index.js'
@@ -68,17 +68,16 @@ assert.equal((await app.request(`${origin}/docs/missing.md`)).status, 404)
 const ui = await app.request(`${origin}/api/docs`)
 assert.equal(ui.status, 200)
 assert.match(ui.headers.get('content-type') ?? '', /text\/html/)
-assert.match(await ui.text(), /swagger-ui-bundle\.js/)
+assert.match(await ui.text(), /\/swagger\/swagger-ui-bundle\.js/)
+
+for (const f of ['swagger-ui.css', 'swagger-ui-bundle.js', 'swagger-ui-standalone-preset.js']) {
+  await stat(new URL(`../public/swagger/${f}`, import.meta.url))
+}
 
 const spec = (await json('/api/openapi.json')) as any
 assert.equal(spec.openapi, '3.0.3')
 assert.ok(spec.paths['/api/manifest.json'])
 assert.ok(spec.paths['/file/{path}'])
-
-const asset = await app.request(`${origin}/api/docs/assets/swagger-ui.css`)
-assert.equal(asset.status, 200)
-assert.match(asset.headers.get('content-type') ?? '', /text\/css/)
-assert.equal((await app.request(`${origin}/api/docs/assets/..%2Fpackage.json`)).status, 400)
 assert.equal((await app.request(`${origin}/api`)).status, 200)
 
 console.log('selfcheck OK')
