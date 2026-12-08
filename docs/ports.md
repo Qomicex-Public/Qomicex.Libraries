@@ -8,8 +8,8 @@
 | --- | --- | --- |
 | Fedora (x64/arm64) | 就是 Linux | 上游 `natives-linux` / `natives-linux-arm64` 直接可用，不用自己编 |
 | FreeBSD x64 | 上游支持 | CI 用 FreeBSD VM 自建，已跑通（26.3 的完整模块集） |
-| FreeBSD arm64 | 只有 x86-64 构建脚本 | x86 交叉编译，4 分钟；已带 `sdl`（抽 FreeBSD arm64 的 `sdl3` 包）；`jemalloc/freetype/shaderc/spvc` 仍缺 |
-| loongarch64 (Linux) | 上游不支持 | 交叉编译 + 补丁，已跑通；已带 `sdl`（抽 Debian loong64 的 `libsdl3` 包）；`jemalloc/freetype/shaderc/spvc` 仍缺 |
+| FreeBSD arm64 | 只有 x86-64 构建脚本 | x86 交叉编译，4 分钟；已带 `sdl` + `shaderc`；`jemalloc/freetype/spvc/vma` 仍缺 |
+| loongarch64 (Linux) | 上游不支持 | 交叉编译 + 补丁，已跑通；已带 `sdl` + `shaderc`；`jemalloc/freetype/spvc/vma` 仍缺 |
 | Android | Pojav fork（3.3.3 + GLFW + LWJGLX） | 只能覆盖 **MC ≤1.21.x**；MC 26.3+ 需要 SDL3 的 Android 后端，属新移植 |
 | LWJGL2 (MC ≤1.12) | 只有 x86/x64 原生代码 | loongarch/Android 上是死路 |
 
@@ -75,6 +75,19 @@ gh workflow run build-lwjgl3-android.yml -f abi=arm64
 产物 `publish/lwjgl/<lib>-natives-android-<abi>/3.3.3/<...>.jar`，实测 arm64 出了 core / glfw / openal / opengl / opengles / stb / freetype / shaderc / nanovg / nuklear / par / tinyfd / vma。
 
 ELF 校验：`OSABI=0 (SysV/Android)`、`e_machine=183 (AArch64)`。
+
+## shaderc（26.3+ 必需）
+
+MC 26.3 引入 Vulkan 渲染，开始依赖 `lwjgl-shaderc`；**26.4 起 Vulkan 成为默认渲染器，shaderc 变成强制依赖**。
+上游 `build.lwjgl.org` 只提供 x64 / freebsd-x64 的预编译 `libshaderc.so`，所以两个交叉平台单独取：
+
+| 平台 | 来源 | 说明 |
+| --- | --- | --- |
+| loongarch64 | Debian `pool/main/s/shaderc` 的 `libshaderc1_*_loong64.deb` | 只依赖 libc/libstdc++/libm/libgcc——glslang 和 spirv-tools 是**静态链进去的**；`libshaderc.so.1` 是副本，删掉并 strip（11 MB → 10 MB） |
+| freebsd-arm64 | `pkg.freebsd.org/FreeBSD:14:aarch64` 的 `shaderc` 包 | 库名是 **`libshaderc_shared.so`**（不是 `libshaderc.so`），同样是自包含的 |
+
+打包规则：同一 natives 目录下的其它 `*.so*` 会一起进该模块的 jar（配合 `patchelf --set-rpath '$ORIGIN'` 时的依赖共享），
+但实测两个平台都不需要额外依赖，所以 jar 里只有 `libshaderc.so`。
 
 ## loongarch64 实现
 
