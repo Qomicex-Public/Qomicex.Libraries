@@ -36,9 +36,6 @@ fetch_pkg openal-soft
 fetch_pkg libglvnd
 fetch_pkg sdl3
 fetch_pkg shaderc
-# shaderc 在 FreeBSD 上动态依赖 glslang / spirv-tools，一起带上（RPATH 指 $ORIGIN）
-fetch_pkg glslang || true
-fetch_pkg spirv-tools || true
 
 cd "$ROOT"
 NATIVES=src/lwjgl3/bin/libs/native/freebsd/arm64
@@ -50,11 +47,7 @@ cp -H /tmp/pkgs/sdl3/usr/local/lib/libSDL3.so.0 "$NATIVES/org/lwjgl/sdl/libSDL3.
 SHADERC_SO="$(find /tmp/pkgs/shaderc -name 'libshaderc_shared.so*' -o -name 'libshaderc.so*' | head -1)"
 [ -n "$SHADERC_SO" ] || { echo "::error::shaderc 包里没有库文件"; find /tmp/pkgs/shaderc -name '*.so*' | head; exit 1; }
 cp -H "$SHADERC_SO" "$NATIVES/org/lwjgl/shaderc/libshaderc.so"
-for dep in glslang spirv-tools; do
-  [ -d "/tmp/pkgs/$dep" ] || continue
-  find "/tmp/pkgs/$dep" -name 'lib*.so*' -type f -exec cp -H {} "$NATIVES/org/lwjgl/shaderc/" \;
-done
-patchelf --set-rpath '$ORIGIN' "$NATIVES"/org/lwjgl/shaderc/lib*.so* 2>/dev/null || true
+# FreeBSD 的 libshaderc_shared 已静态包含 glslang / spirv-tools，不需要额外依赖库
 # opengl 模块链接时写死 -L/usr/local/lib -lGL，给链接器放一份 arm64 的 libGL
 GL_SO="$(find /tmp/pkgs -name 'libGL.so' | head -1)"   # libglvnd 里是符号链接，别加 -type f
 [ -n "$GL_SO" ] || { echo "::error::预编译包里没有 libGL.so.1"; find /tmp/pkgs -name 'libGL*' | head; exit 1; }

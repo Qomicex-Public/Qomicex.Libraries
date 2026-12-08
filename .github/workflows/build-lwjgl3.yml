@@ -288,9 +288,8 @@ jobs:
             echo "  + $deb"
           }
 
-          fetch_pool pool/main/s/shaderc      'libshaderc1_[^"]*_loong64\.deb'      "$SDLDIR"
-          fetch_pool pool/main/g/glslang      'libglslang[0-9]*_[^"]*_loong64\.deb' "$SDLDIR"
-          fetch_pool pool/main/s/spirv-tools  'libspirv[^"]*_loong64\.deb'          "$SDLDIR"
+          fetch_pool pool/main/s/shaderc 'libshaderc1_[^"]*_loong64\.deb' "$SDLDIR"
+          # Debian 的 loong64 libshaderc 把 glslang / spirv-tools 静态链进去了，不需要额外依赖
 
           [ -e "$SDLDIR/libshaderc.so" ] || cp -H "$SDLDIR"/libshaderc.so.1* "$SDLDIR/libshaderc.so"
           rm -f "$SDLDIR/libshaderc.so.1"     # 只是个副本，jar 里会翻倍
