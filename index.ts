@@ -1,2 +1,15 @@
-// Vercel 零配置入口：放在仓库根，导出 Hono app 即可。
-export { default } from './server/app'
+// Vercel 入口：必须在本文件里 import hono，框架预设才能识别。
+import { Hono } from 'hono'
+import { cors } from 'hono/cors'
+import * as docs from './server/docs'
+import * as libs from './server/libs'
+import * as manifest from './server/manifest'
+
+const app = new Hono()
+
+app.use('*', cors())
+app.route('/', manifest.routes)
+app.route('/', libs.routes)
+app.route('/', docs.routes)
+
+export default app
