@@ -33,23 +33,46 @@
 
 ## Android（PojavLauncher fork）
 
-`src/lwjgl3-android` = `https://github.com/PojavLauncherTeam/lwjgl3`，分支 **`wip/rebase_3.3.3`**（`39272d4`）。
+`src/lwjgl3-android` = `https://github.com/PojavLauncherTeam/lwjgl3`，分支 **`wip/rebase_3.3.3`**（`39272d4`），**源码直接入库（不是 submodule）**，方便改。
 
 选它的理由：
 
 - `gradle.properties` 里 `lwjglVersion=3.3.3`，和 Minecraft 1.21 用的 LWJGL 版本一致
-- 带 `ci_build_android.bash`：`ANDROID=1 LWJGL_BUILD_OFFLINE=1`，用 NDK 交叉编 `arm64 / arm32 / x86 / x64`（`aarch64-linux-android` 等三元组），libffi 3.4.6
+- 带 `ci_build_android.bash`：`ANDROID=1 LWJGL_BUILD_OFFLINE=1`，用 NDK 交叉编 `arm64 / arm32 / x86 / x64`，freetype 2.13.2 现场编，`libopenal.so` 和 `libshaderc` 从 Pojav 的仓库下
 - 是仓库默认分支，最后一次提交 2025-02（含 `ALC.createCapabilities` 修复）
 
 对比分支：
 
 | 分支 | 版本 | 说明 |
 | --- | --- | --- |
-| `wip/rebase_3.3.3` | 3.3.3 | **已选**，最新，对齐现代 MC |
+| `wip/rebase_3.3.3` | 3.3.3 | **已用**，最新，对齐现代 MC |
 | `3.3.1` | 3.3.1 | Pojav 旧发布线用的稳定分支（2023-12），MC 1.16–1.19 时代 |
 | `android` / `androidport` / `master` | — | 2017–2023 的古早实验分支，别用 |
 
-构建入口是 `ci_build_android.bash`，需要 `ANDROID_NDK_HOME` 和 `LWJGL_BUILD_ARCH`。还没接进 CI，也没有产出 `publish/lwjgl/*-natives-android-*`。
+### 本地改动（与上游的差异）
+
+只有一处：`ci_build_android.bash` 里 `LIBFFI_VERSION` 从 `3.4.6` 提到 **`3.8.0`**（可用环境变量覆盖），和主仓库 `src/lwjgl3` 保持一致。已验证可编可链接。
+
+### 入库时的坑
+
+fork 的 `.gitignore` 会挡住几个构建必需的文件，直接 `git add` 会丢：
+
+- `modules/lwjgl/lwjglx/src/generated/java/touch.txt`（被 `touch.txt` 规则挡）——缺了 `ant compile` 会报 `srcdir ... does not exist`
+- `gradlew.bat` / `build_native_image.*` / `gradle-wrapper.jar`
+
+需要用 `git add -f` 补回来。
+
+### CI
+
+`.github/workflows/build-lwjgl3-android.yml`，手动触发，按 ABI 矩阵跑：
+
+```bash
+gh workflow run build-lwjgl3-android.yml -f abi=arm64
+```
+
+产物 `publish/lwjgl/<lib>-natives-android-<abi>/3.3.3/<...>.jar`，实测 arm64 出了 core / glfw / openal / opengl / opengles / stb / freetype / shaderc / nanovg / nuklear / par / tinyfd / vma。
+
+ELF 校验：`OSABI=0 (SysV/Android)`、`e_machine=183 (AArch64)`。
 
 ## loongarch64 实现
 
