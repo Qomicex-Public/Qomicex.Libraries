@@ -146,6 +146,43 @@ jobs:
           path: publish/
           if-no-files-found: error
 
+  # linux-arm64：官方 build.lwjgl.org 的 arm64 产物在 Fedora arm64 等系统上跑不起来，自己编一份。
+  lwjgl3-natives-linux-arm64:
+    name: lwjgl3 natives (linux-arm64, cross)
+    runs-on: ubuntu-22.04
+    if: inputs.only == '' || contains(inputs.only, 'linux-arm64')
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Install cross toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ant curl zstd make cmake dpkg patchelf git \
+            gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
+            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev libasound2-dev
+          aarch64-linux-gnu-gcc --version | head -1
+
+      - name: Build and publish
+        run: bash workflow/build-lwjgl3-linux-arm64.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: natives-linux-arm64
+          path: publish/
+          if-no-files-found: error
+
   # loongarch64：上游不支持。走 x86 主机上的 loong64 交叉编译（快，且能验证补丁是否成立）。
   # glfw / openal 是两个上游预编译 .so，发行版没有 loong64 交叉包，这里先只出 core + stb。
   lwjgl3-natives-loongarch64:
@@ -344,7 +381,7 @@ jobs:
   # 汇总所有平台的产物，生成 publish/manifest.json（Minecraft 的 libraries 格式）
   manifest:
     name: manifest
-    needs: [lwjgl3-natives-linux-x64, lwjgl3-natives-freebsd-x64, lwjgl3-natives-freebsd-arm64, lwjgl3-natives-loongarch64]
+    needs: [lwjgl3-natives-linux-x64, lwjgl3-natives-linux-arm64, lwjgl3-natives-freebsd-x64, lwjgl3-natives-freebsd-arm64, lwjgl3-natives-loongarch64]
     if: always() && !cancelled() && inputs.only == ''
     runs-on: ubuntu-22.04
     steps:
