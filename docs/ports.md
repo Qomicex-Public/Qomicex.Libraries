@@ -40,6 +40,30 @@ publish/lwjgl/lwjgl-glfw-natives-linux-loongarch64/3.5.0/lwjgl-glfw-natives-linu
 
 库名由 `LIB_NAME` 控制（默认 `lwjgl`）。
 
+`publish/manifest.json` 由 `workflow/manifest.sh` 扫描 publish 下所有 jar 生成，格式与 Minecraft 的 `libraries` 条目一致：
+
+```json
+{
+  "libraries": [
+    {
+      "name": "org.lwjgl:lwjgl:3.5.0:natives-linux-loongarch64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-natives-linux-loongarch64/3.5.0/lwjgl-natives-linux-loongarch64-3.5.0.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/...",
+          "sha1": "ddf17cd6...",
+          "size": 96483
+        }
+      },
+      "rules": [{ "action": "allow", "os": { "name": "linux" } }]
+    }
+  ]
+}
+```
+
+Java jar 没有 `rules`（与架构无关）；natives 按 classifier 推 `os`（windows/osx/freebsd/linux）。
+`url` 的前缀由 `BASE_URL` 控制，默认指向仓库 raw 的 `main/publish`——需要 jar 真的入库或换成自己的文件服务器地址。
+
 natives jar 内部（对齐官方 `lwjgl-3.2.2-natives-windows.jar`）：
 
 ```

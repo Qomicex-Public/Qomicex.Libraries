@@ -20,6 +20,8 @@ publish/lwjgl/lwjgl/3.5.0/lwjgl-3.5.0.jar
 publish/lwjgl/lwjgl-natives-linux-loongarch64/3.5.0/lwjgl-natives-linux-loongarch64-3.5.0.jar
 ```
 
+`publish/manifest.json` 汇总所有 jar（Minecraft `libraries` 格式，含 path/url/sha1/size），由 `workflow/manifest.sh` 生成。
+
 natives jar 内：`lib*.so` + `lib*.so.sha1` + `lib*.so.git` + 带 `LWJGL-Platform` 的 `META-INF/MANIFEST.MF`。
 
 ## 构建
