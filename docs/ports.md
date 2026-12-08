@@ -62,9 +62,11 @@ Pojav 的 fork 是 **3.3.3 + GLFW + LWJGLX**，只能覆盖 MC ≤1.21.x。MC 26
 - SPIRV-Cross 默认 `SPIRV_CROSS_SHARED=OFF`，只出 `libspirv-cross-c.a`；要 `-DSPIRV_CROSS_SHARED=ON` 才有 `spirv-cross-c-shared` 目标
 - 同一 workflow 并发跑不同 ABI 会互相取消，`concurrency.group` 必须带上 `inputs.abi`
 
-已产出（3.4.3，arm64 / arm32 / x64）：`lwjgl` `sdl` `stb` `openal` `jemalloc` `freetype` `shaderc` `spvc` `vma`。
+已产出（3.4.3，arm64 / arm32 / x64）：`lwjgl` `sdl` `stb` `openal` `jemalloc` `freetype` `shaderc` `spvc` `vma` `opengl`。
 
-还缺：`opengl`（Android 上要 GL4ES/桌面 GL 兼容层）；x86 没跑过。
+`opengl` 只是 340 KB 的 JNI 胶水，不链接任何 GL 库（`liblwjgl_opengl.so` 里连 `libGL.so` 字符串都没有）：`GL.create()` 运行期按 `OPENGL_LIBRARY_NAME` 找 `libGLX.so.0` → `libGL.so.1` → `libGL.so`。Android 上 libGL 由启动器的渲染层提供（GL4ES / MobileGlues / Zink / VirGL），用 `-Dorg.lwjgl.opengl.libname=<渲染器.so>` 指过去；**没有渲染器时这个 jar 装上也调不通**。MC 26.3+ 走 SDL+Vulkan，只在 GL fallback 路径用到它。
+
+还缺：x86 没跑过。
 
 ## Android（PojavLauncher fork，3.3.3 / glfw）
 
