@@ -1,6 +1,6 @@
 # libs API
 
-`publish/` 的 HTTP 接口，Hono 写，部署在 Vercel（零配置：入口是仓库根的 `index.ts`，实现在 `api/`）。
+`publish/` 的 HTTP 接口，Hono 写，部署在 Vercel（零配置：入口是仓库根的 `index.ts`，实现在 `server/`）。
 
 作用：客户端拿 manifest、jar、文档都只访问本服务，不直连 `raw.githubusercontent.com`（国内不通）。
 
