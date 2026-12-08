@@ -31,7 +31,8 @@ cd "$ROOT/src/lwjgl3"
 env -u LWJGL_BUILD_OFFLINE ant -emacs "${FLAGS[@]}" compile-templates ${ANT_EXTRA:-}
 ant -emacs "${FLAGS[@]}" compile-native ${ANT_EXTRA:-}
 
-# 只发布 Minecraft 用得到的 5 个模块
+# 只发布 Minecraft 用得到的模块，其余 binding 即使编出来也不打包。
+# MC ≤1.21.x 用 glfw；MC 26.3+ 换成 sdl（外加 jemalloc/freetype/shaderc/spvc/vma）。
 SHIP="${SHIP:-lwjgl lwjgl-glfw lwjgl-openal lwjgl-opengl lwjgl-stb}"
 shipped() { case " $SHIP " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
@@ -43,6 +44,12 @@ title_for() {
     lwjgl-openal) echo "OpenAL" ;;
     lwjgl-opengl) echo "OpenGL" ;;
     lwjgl-stb)    echo "stb" ;;
+    lwjgl-sdl)    echo "SDL" ;;
+    lwjgl-jemalloc) echo "jemalloc" ;;
+    lwjgl-freetype) echo "FreeType" ;;
+    lwjgl-shaderc) echo "Shaderc" ;;
+    lwjgl-spvc)   echo "SPIRV-Cross" ;;
+    lwjgl-vma)    echo "VMA" ;;
   esac
 }
 # 模块 -> natives jar 里的库文件名（不含 lib 前缀/扩展名）
@@ -53,6 +60,13 @@ native_name_for() {
     lwjgl-openal) echo "openal" ;;
     lwjgl-opengl) echo "lwjgl_opengl" ;;
     lwjgl-stb)    echo "lwjgl_stb" ;;
+    lwjgl-sdl)    echo "SDL3" ;;
+    lwjgl-jemalloc) echo "jemalloc" ;;
+    lwjgl-freetype) echo "freetype" ;;
+    lwjgl-shaderc) echo "shaderc" ;;
+    lwjgl-spvc)   echo "spirv-cross" ;;
+    lwjgl-vma)    echo "lwjgl_vma" ;;
+    lwjgl-vulkan) echo "MoltenVK" ;;
   esac
 }
 gitrev() { git -c safe.directory='*' -C "$1" rev-parse HEAD 2>/dev/null || echo unknown; }
@@ -104,7 +118,9 @@ while IFS= read -r so; do
   case "$name" in
     lwjgl)        lib=lwjgl ;;
     lwjgl_*)      lib="lwjgl-${name#lwjgl_}" ;;
-    glfw|openal)  lib="lwjgl-${name}" ;;
+    glfw|openal|jemalloc|freetype|shaderc) lib="lwjgl-${name}" ;;
+    SDL3)         lib=lwjgl-sdl ;;
+    spirv-cross)  lib=lwjgl-spvc ;;
     *) continue ;;
   esac
   shipped "$lib" || continue
