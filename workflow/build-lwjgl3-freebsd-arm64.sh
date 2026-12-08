@@ -68,7 +68,9 @@ sudo cp -H "$GL_SO" /usr/local/lib/libGL.so
 mkdir -p crossbin
 for cc in clang clang++; do
   # -Wno-unused-command-line-argument：编译阶段用不到 -fuse-ld，配合构建脚本的 -Werror 会变成致命错误
-  printf '#!/bin/sh\nexec /usr/bin/%s --target=%s --sysroot=%s -fuse-ld=lld -Wno-unused-command-line-argument "$@"\n' "$cc" "$TARGET" "$SYSROOT" > "crossbin/$cc"
+  # libc++ 头在 sysroot 里（usr/include/c++/v1），clang 不会自动找，显式 -isystem；vma 是 C++ 模块
+  printf '#!/bin/sh\nexec /usr/bin/%s --target=%s --sysroot=%s -fuse-ld=lld -Wno-unused-command-line-argument -stdlib=libc++ -isystem %s/usr/include/c++/v1 -isystem %s/usr/include "$@"\n' \
+    "$cc" "$TARGET" "$SYSROOT" "$SYSROOT" "$SYSROOT" > "crossbin/$cc"
   chmod +x "crossbin/$cc"
 done
 # 宿主 GNU strip 不认 aarch64 FreeBSD ELF，换 llvm-strip
