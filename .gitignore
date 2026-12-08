@@ -6,3 +6,5 @@ src/lwjgl/libs/
 .memory/
 node_modules/
 .vercel/
+.vercel
+.env*

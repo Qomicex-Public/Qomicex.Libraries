@@ -280,7 +280,7 @@ jobs:
 
           fetch_pool() {  # $1=pool 子目录  $2=包名匹配  $3=目标目录
             local deb
-            deb=$(curl -sL "$BASE/$1/" | grep -o "$2" | sort -u | sort -V | tail -1)
+            deb=$(curl -sL "$BASE/$1/" | grep -o "$2" | sort -u | sort -V | tail -1 || true)
             [ -n "$deb" ] || { echo "::warning::$1 里没匹配到 $2"; return 0; }
             curl -sL -o /tmp/x.deb "$BASE/$1/$deb"
             rm -rf /tmp/x && mkdir -p /tmp/x && dpkg -x /tmp/x.deb /tmp/x
