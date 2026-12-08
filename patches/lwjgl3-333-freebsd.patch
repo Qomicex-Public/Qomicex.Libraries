@@ -1,0 +1,714 @@
+diff --git a/config/build-definitions.xml b/config/build-definitions.xml
+index 6fc8796..66cbe47 100644
+--- a/config/build-definitions.xml
++++ b/config/build-definitions.xml
+@@ -114,6 +114,9 @@ This script is included in /build.xml and /config/update-dependencies.xml.
+     <condition property="platform.linux">
+         <os name="Linux"/>
+     </condition>
++    <condition property="platform.freebsd">
++        <os name="FreeBSD"/>
++    </condition>
+     <condition property="platform.macos">
+         <os name="Mac OS X"/>
+     </condition>
+@@ -122,6 +125,7 @@ This script is included in /build.xml and /config/update-dependencies.xml.
+     </condition>
+ 
+     <property name="platform" value="linux" if:set="platform.linux"/>
++    <property name="platform" value="freebsd" if:set="platform.freebsd"/>
+     <property name="platform" value="macos" if:set="platform.macos"/>
+     <property name="platform" value="windows" if:set="platform.windows"/>
+ 
+@@ -129,6 +133,7 @@ This script is included in /build.xml and /config/update-dependencies.xml.
+     <property name="platform.remote" value="${platform}"/>
+ 
+     <property name="platform.linux.remote" value="linux"/>
++    <property name="platform.freebsd.remote" value="freebsd"/>
+     <property name="platform.macos.remote" value="macosx"/>
+     <property name="platform.windows.remote" value="windows"/>
+ 
+diff --git a/config/freebsd/build.xml b/config/freebsd/build.xml
+new file mode 100644
+index 0000000..7a97f06
+--- /dev/null
++++ b/config/freebsd/build.xml
+@@ -0,0 +1,440 @@
++<!--
++  ~ Copyright LWJGL. All rights reserved.
++  ~ License terms: https://www.lwjgl.org/license
++  -->
++<project name="native-freebsd" basedir="../.." xmlns:if="ant:if" xmlns:unless="ant:unless">
++    <import file="../build-definitions.xml"/>
++
++    <property name="module.lwjgl.rel" value="../../../../${module.lwjgl}"/>
++
++    <macrodef name="compile">
++        <attribute name="dest" default="${dest}"/>
++        <attribute name="lang" default="c"/>
++        <attribute name="flags" default=""/>
++        <attribute name="simple" default="false"/>
++        <attribute name="relative" default="true"/>
++        <element name="source" implicit="true" optional="true"/>
++        <sequential>
++            <local name="cpp"/>
++            <condition property="cpp"><not><equals arg1="@{lang}" arg2="c"/></not></condition>
++            <local name="clang"/>
++            <condition property="clang" value="clang" else="clang++"><equals arg1="@{lang}" arg2="c"/></condition>
++
++            <mkdir dir="@{dest}"/>
++            <apply dir="@{dest}" executable="${clang}" dest="@{dest}" skipemptyfilesets="true" failonerror="true" parallel="true" taskname="Compiler">
++                <arg line="-c -std=c11" unless:set="cpp"/>
++                <arg line="-c -std=c++20" if:set="cpp"/>
++                <arg line="-m64" if:set="build.arch.x64"/>
++                <arg line="-O3 -flto=auto -fPIC @{flags} -pthread -DNDEBUG -DLWJGL_FREEBSD -DLWJGL_${build.arch}"/>
++                <arg line="-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -D_BSD_SOURCE"/>
++                <arg line="-D_FILE_OFFSET_BITS=64"/>
++
++                <arg value="-I${jni.headers}"/>
++                <arg value="-I${jni.headers}/freebsd"/>
++
++                <arg value="-I${module.lwjgl.rel}/core/src/main/c"/>
++                <arg value="-I${module.lwjgl.rel}/core/src/main/c/${platform}"/>
++
++                <arg value="-I${src.main.rel}" if:true="@{simple}"/>
++
++                <source/>
++                <fileset dir="." includes="${src.generated}/*" if:true="@{simple}"/>
++
++                <regexpmapper from="([\w\-]+)\.(?:c|cc|cpp|S)$" to="\1.o"/>
++            </apply>
++        </sequential>
++    </macrodef>
++
++    <macrodef name="build">
++        <attribute name="module"/>
++        <attribute name="suffix" default=""/>
++        <attribute name="linker" default="clang"/>
++        <attribute name="lang" default="c"/>
++        <attribute name="flags" default="-Werror -Wfatal-errors"/>
++        <attribute name="simple" default="false"/>
++        <element name="beforeCompile" optional="true"/>
++        <element name="source" optional="true"/>
++        <element name="beforeLink" optional="true"/>
++        <element name="link" optional="true"/>
++        <sequential>
++            <local name="src.main"/>
++            <local name="src.main.rel"/>
++            <local name="src.generated"/>
++            <property name="src.main" location="${module.lwjgl}/@{module}/src/main/c" relative="true"/>
++            <property name="src.main.rel" value="${module.lwjgl.rel}/@{module}/src/main/c"/>
++            <property name="src.generated" location="${module.lwjgl}/@{module}/src/generated/c" relative="true"/>
++
++            <local name="name"/>
++            <condition property="name" value="lwjgl" else="lwjgl_@{module}@{suffix}">
++                <equals arg1="@{module}" arg2="core"/>
++            </condition>
++
++            <local name="dest"/>
++            <property name="dest" value="${bin.native}/@{module}@{suffix}"/>
++
++            <beforeCompile/>
++            <compile lang="@{lang}" flags="@{flags}" simple="@{simple}">
++                <source/>
++            </compile>
++
++            <local name="lib.arch"/>
++            <property name="lib.arch" value="${lib.native}/${module.@{module}.path}"/>
++
++            <local name="lib-uptodate"/>
++            <uptodate property="lib-uptodate" targetfile="${lib.arch}/lib${name}.so">
++                <!--<srcfiles file="config/${platform}/build.xml"/>-->
++                <srcfiles dir="${dest}" includes="**"/>
++            </uptodate>
++            <local name="lib-dependencies-uptodate"/>
++            <condition property="lib-dependencies-uptodate" value="true">
++            <or>
++                <isset property="lib-uptodate"/>
++                <istrue value="${build.offline}"/>
++            </or>
++            </condition>
++
++            <local name="version.script"/>
++            <property name="version.script" location="config/${platform}/version.script"/>
++
++            <local name="clang"/>
++            <condition property="clang" value="@{linker}"><not><equals arg1="@{linker}" arg2="clang"/></not></condition>
++            <condition property="clang" value="clang" else="clang++"><equals arg1="@{lang}" arg2="c"/></condition>
++
++            <echo message="Linking ${name}" taskname="${clang}" unless:set="lib-uptodate"/>
++            <mkdir dir="${lib.arch}" unless:set="lib-uptodate"/>
++            <beforeLink unless:set="lib-uptodate"/>
++            <apply executable="${clang}" failonerror="true" parallel="true" taskname="Linker" unless:set="lib-uptodate">
++                <srcfile/>
++                <arg value="-shared"/>
++                <arg value="-m64" if:set="build.arch.x64"/>
++
++                <arg line="-z noexecstack"/>
++                <arg line="-O3 -flto=auto -fPIC -pthread -o ${lib.arch}/lib${name}.so"/>
++
++                <arg line="-Wl,--no-undefined"/>
++                <arg line="-Wl,--version-script,${version.script}"/>
++                <fileset dir="${dest}" includes="*.o"/>
++                <link/>
++            </apply>
++
++            <apply executable="strip" failonerror="true" taskname="Symbol strip" unless:set="lib-uptodate">
++                <filelist dir="${lib.arch}" files="lib${name}.so"/>
++            </apply>
++            <delete file="${lib.native}/touch.txt" quiet="true" unless:set="lib-uptodate"/>
++        </sequential>
++    </macrodef>
++
++    <macrodef name="build_simple">
++        <attribute name="module"/>
++        <sequential>
++            <build module="@{module}" simple="true" if:true="${binding.@{module}}"/>
++        </sequential>
++    </macrodef>
++
++    <target name="compile-native-platform">
++        <exec executable="sh" logError="true" failonerror="false" taskname="Compiler" if:set="clang.version.print">
++            <arg line="-o pipefail -c"/>
++            <arg value='clang --version | grep "clang version"'/>
++        </exec>
++
++        <parallel threadsPerProcessor="2">
++
++        <!-- CORE -->
++        <build module="core" flags="-Werror -Wfatal-errors -Wall -Wextra -pedantic">
++            <source>
++                <arg value="-I${src.main.rel}/libffi"/>
++                <arg value="-I${src.main.rel}/libffi/aarch64" if:set="build.arch.arm64"/>
++                <arg value="-I${src.main.rel}/libffi/arm" if:set="build.arch.arm32"/>
++                <arg value="-I${src.main.rel}/libffi/x86" if:set="build.arch.x64|x86"/>
++                <!-- for libffi/x86/ffitarget.h -->
++                <arg value="-DX86_64" if:set="build.arch.x64"/>
++                <arg value="-I/usr/local/include"/>
++                <fileset dir=".">
++                    <include name="${src.main}/*.c"/>
++                    <include name="${src.generated}/*.c"/>
++                    <include name="${src.generated}/${platform}/*.c"/>
++                    <include name="${module.lwjgl}/jawt/src/generated/c/*.c" if:true="${binding.jawt}"/>
++                </fileset>
++            </source>
++            <beforeLink>
++                <parallel threadsPerProcessor="2" failonany="true" unless:set="lib-dependencies-uptodate">
++                    <update-dependency module="core" artifact="core/libffi.a"/>
++                </parallel>
++            </beforeLink>
++            <link>
++                <fileset dir="${lib.native}/org/lwjgl">
++                    <include name="libffi.a"/>
++                </fileset>
++                <arg value="-ldl"/>
++            </link>
++        </build>
++
++        <!-- LLVM -->
++        <build_simple module="llvm"/>
++
++        <!-- LMDB -->
++        <build module="lmdb" simple="true" if:true="${binding.lmdb}">
++            <beforeCompile>
++                <compile>
++                    <arg value="-I${src.main.rel}"/>
++                    <fileset dir="." includes="${src.main}/*.c"/>
++                </compile>
++            </beforeCompile>
++        </build>
++
++        <!-- LZ4 -->
++        <build module="lz4" simple="true" if:true="${binding.lz4}">
++            <beforeCompile>
++                <compile>
++                    <arg value="-I${src.main.rel}"/>
++                    <arg value="-I${module.lwjgl.rel}/xxhash/src/main/c"/>
++                    <fileset dir="." includes="${src.main}/*.c"/>
++                    <fileset dir="." includes="${module.lwjgl}/xxhash/src/main/c/xxhash.c"/>
++                </compile>
++            </beforeCompile>
++        </build>
++
++        <!-- meshoptimizer -->
++        <build module="meshoptimizer" simple="true" lang="c++" if:true="${binding.meshoptimizer}">
++            <beforeCompile>
++                <compile lang="c++" flags="-DMESHOPTIMIZER_NO_WRAPPERS">
++                    <arg value="-I${src.main.rel}"/>
++                    <fileset dir="." includes="${src.main}/*.cpp"/>
++                </compile>
++            </beforeCompile>
++        </build>
++
++        <!-- msdfgen -->
++        <build module="msdfgen" simple="true" linker="clang++" if:true="${binding.msdfgen}">
++            <beforeCompile>
++                <compile flags="-DMSDFGEN_DYNAMIC_FREETYPE" lang="c++">
++                    <arg value="-I${src.main.rel}"/>
++                    <fileset dir="." includes="${src.main}/core/*.cpp"/>
++                    <fileset dir="." includes="${src.main}/ext/*.cpp"/>
++                </compile>
++            </beforeCompile>
++            <link>
++                <arg value="-ldl"/>
++            </link>
++        </build>
++
++        <!-- NanoVG -->
++        <build module="nanovg" simple="true" if:true="${binding.nanovg}">
++            <source>
++                <arg value="-I${module.lwjgl.rel}/stb/src/main/c"/>
++            </source>
++            <link>
++                <arg value="-lm"/>
++            </link>
++        </build>
++
++        <!-- NativeFileDialog -->
++        <build module="nfd" simple="true" linker="clang++" if:true="${binding.nfd}">
++            <beforeCompile>
++                <compile lang="c++">
++                    <arg value="-I/usr/local/include"/>
++                    <arg value="-I/usr/local/include/gtk-3.0"/>
++                    <arg value="-I/usr/local/include/glib-2.0"/>
++                    <arg value="-I/usr/local/include/pango-1.0"/>
++                    <arg value="-I/usr/local/include/harfbuzz"/>
++                    <arg value="-I/usr/local/include/cairo"/>
++                    <arg value="-I/usr/local/include/gdk-pixbuf-2.0"/>
++                    <arg value="-I/usr/local/include/atk-1.0"/>
++                    <arg value="-I/usr/local/lib/glib-2.0/include"/>
++                    <arg value="-I${src.main.rel}/include"/>
++                    <fileset dir="." includes="${src.main}/nfd_gtk.cpp"/>
++                </compile>
++            </beforeCompile>
++            <source>
++                <arg value="-I${src.main.rel}/include"/>
++            </source>
++            <link>
++                <arg value="-L/usr/local/lib"/>
++                <arg value="-lglib-2.0"/>
++                <arg value="-lgobject-2.0"/>
++                <arg value="-lgtk-3"/>
++                <arg value="-lgdk-3"/>
++            </link>
++        </build>
++        <build module="nfd" suffix="_portal" simple="true" linker="clang++" if:true="${binding.nfd}">
++            <beforeCompile>
++                <compile lang="c++">
++                    <arg line="-I/usr/local/include/dbus-1.0 -I/usr/local/lib/dbus-1.0/include"/>
++                    <arg value="-I${src.main.rel}/include"/>
++                    <fileset dir="." includes="${src.main}/nfd_portal.cpp"/>
++                </compile>
++            </beforeCompile>
++            <source>
++                <arg value="-I${src.main.rel}/include"/>
++            </source>
++            <link>
++                <arg value="-L/usr/local/lib"/>
++                <arg value="-ldbus-1"/>
++            </link>
++        </build>
++
++        <!-- Nuklear -->
++        <build simple="true" module="nuklear">
++            <link>
++                <arg value="-lm"/>
++            </link>
++        </build>
++
++        <!-- OpenGL -->
++        <build module="opengl">
++            <source>
++                <arg value="-I${src.main.rel}"/>
++                <fileset dir="." includes="${src.generated}/*" excludes="${src.generated}/org_lwjgl_opengl_WGL.c"/>
++            </source>
++        </build>
++
++        <!-- OpenGL ES -->
++        <build_simple module="opengles"/>
++
++        <!-- Par -->
++        <build simple="true" flags="-Werror -Wfatal-errors -Wno-implicit-const-int-float-conversion" module="par">
++            <link>
++                <arg value="-lm"/>
++            </link>
++        </build>
++
++        <!-- Remotery -->
++        <build module="remotery" if:true="${binding.remotery}">
++            <source>
++                <arg value="-I${src.main.rel}"/>
++                <arg value="-I${module.lwjgl.rel}/vulkan/src/main/c"/>
++                <fileset dir="." includes="${src.generated}/*.c" excludes="**/*Metal.c"/>
++            </source>
++            <link>
++                <arg value="-ldl"/>
++                <arg value="-lm"/>
++                <arg value="-L/usr/local/lib"/>
++                <arg value="-lGL"/>
++            </link>
++        </build>
++
++        <!-- rpmalloc -->
++        <build_simple module="rpmalloc"/>
++
++        <!-- spng -->
++        <build module="spng" simple="true" if:true="${binding.spng}">
++            <source>
++                <arg value="-I${module.lwjgl.rel}/core/src/main/c/dependencies/miniz"/>
++                <arg value="-msse4.1" if:set="build.arch.x64"/>
++                <fileset dir="." includes="${module.lwjgl}/core/src/main/c/dependencies/miniz/*.c"/>
++            </source>
++            <link>
++                <arg value="-lm" />
++            </link>
++        </build>
++
++        <!-- stb -->
++        <build module="stb" simple="true" if:true="${binding.stb}">
++            <link>
++                <arg value="-lm"/>
++            </link>
++        </build>
++
++        <!-- tinyexr -->
++        <build module="tinyexr" simple="true" linker="clang++" if:true="${binding.tinyexr}">
++            <beforeCompile>
++                <compile lang="c++">
++                     <arg value="-I${src.main.rel}"/>
++                    <arg value="-I${module.lwjgl.rel}/core/src/main/c/dependencies/miniz"/>
++                    <fileset dir="." includes="${src.main}/*.cc"/>
++                    <fileset dir="." includes="${src.generated}/*.cpp"/>
++                </compile>
++                <compile>
++                    <fileset dir="." includes="${module.lwjgl}/core/src/main/c/dependencies/miniz/*.c"/>
++                </compile>
++            </beforeCompile>
++        </build>
++
++        <!-- tiny file dialogs -->
++        <build module="tinyfd" simple="true" if:true="${binding.tinyfd}">
++            <beforeCompile>
++                <compile>
++                    <arg value="-I${src.main.rel}"/>
++                    <fileset dir="." includes="${src.main}/*.c"/>
++                </compile>
++            </beforeCompile>
++        </build>
++
++        <!-- Vulkan Memory Allocator -->
++        <build module="vma" lang="c++" flags="-Werror -Wfatal-errors -Wno-nullability-completeness" if:true="${binding.vma}">
++            <source>
++                <arg value="-I${src.main.rel}"/>
++                <arg value="-I${module.lwjgl.rel}/vulkan/src/main/c"/>
++                <fileset dir="." includes="${src.generated}/*.cpp"/>
++            </source>
++        </build>
++
++        <!-- xxHash -->
++        <build_simple module="xxhash"/>
++
++        <!-- yoga -->
++        <build module="yoga" simple="true" lang="c++" if:true="${binding.yoga}">
++            <beforeCompile>
++                <compile lang="c++">
++                    <arg value="-I${src.main.rel}"/>
++                    <fileset dir="." includes="${src.main}/**/*.cpp"/>
++                </compile>
++            </beforeCompile>
++        </build>
++
++        <!-- zstd -->
++        <build module="zstd" simple="true" if:true="${binding.zstd}">
++            <beforeCompile>
++                <compile flags="-DZSTD_MULTITHREAD">
++                    <arg value="-I${module.lwjgl.rel}/xxhash/src/main/c"/>
++                    <fileset dir="." includes="${src.main}/common/*.c"/>
++                    <fileset dir="." includes="${src.main}/compress/*.c"/>
++                    <fileset dir="." includes="${src.main}/decompress/*.c"/>
++                    <fileset dir="." includes="${src.main}/decompress/*.S" if:set="build.arch.x64|x86"/>
++                    <fileset dir="." includes="${src.main}/dictBuilder/*.c"/>
++                    <fileset dir="." includes="${module.lwjgl}/xxhash/src/main/c/xxhash.c"/>
++                </compile>
++            </beforeCompile>
++        </build>
++
++        </parallel>
++
++        <local name="native-dependencies-uptodate"/>
++        <condition property="native-dependencies-uptodate" value="true">
++            <or>
++                <istrue value="${build.offline}"/>
++                <resourceexists>
++                    <file file="${lib.native}/touch.txt"/>
++                </resourceexists>
++            </or>
++        </condition>
++
++        <sequential unless:set="native-dependencies-uptodate">
++            <parallel threadsPerProcessor="4" failonany="true">
++
++            <update-dependency module="assimp" artifact="libassimp.so"/>
++            <update-dependency module="assimp" artifact="libdraco.so"/>
++            <update-dependency module="bgfx" artifact="libbgfx.so"/>
++            <update-dependency module="freetype" artifact="libfreetype.so"/>
++            <update-dependency module="glfw" artifact="libglfw.so"/>
++            <update-dependency module="harfbuzz" artifact="libharfbuzz.so"/>
++                <update-dependency module="harfbuzz" artifact="libharfbuzz-gpu.so"/>
++                <update-dependency module="harfbuzz" artifact="libharfbuzz-raster.so"/>
++                <update-dependency module="harfbuzz" artifact="libharfbuzz-vector.so"/>
++            <update-dependency module="hwloc" artifact="libhwloc.so"/>
++            <update-dependency module="jemalloc" artifact="libjemalloc.so"/>
++            <update-dependency module="ktx" artifact="libktx.so"/>
++            <update-dependency module="mimalloc" artifact="libmimalloc.so"/>
++            <update-dependency module="openal" artifact="libopenal.so"/>
++            <update-dependency module="openxr" artifact="libopenxr_loader.so"/>
++            <update-dependency module="opus" artifact="libopus.so"/>
++            <update-dependency module="sdl" artifact="libSDL3.so"/>
++            <update-dependency module="shaderc" artifact="libshaderc.so"/>
++            <update-dependency module="spvc" artifact="libspirv-cross.so"/>
++
++            </parallel>
++
++            <touch file="${lib.native}/touch.txt" verbose="false"/>
++        </sequential>
++    </target>
++</project>
+diff --git a/config/freebsd/version.script b/config/freebsd/version.script
+new file mode 100644
+index 0000000..737e61e
+--- /dev/null
++++ b/config/freebsd/version.script
+@@ -0,0 +1,9 @@
++LWJGL {
++    # Expose symbols required by the JVM
++    global:
++        *org_lwjgl_*;
++        JNI_On*;
++
++    # Hide everything else
++    local: *;
++};
+diff --git a/modules/generator/src/main/kotlin/org/lwjgl/generator/Modules.kt b/modules/generator/src/main/kotlin/org/lwjgl/generator/Modules.kt
+index c4acc53..dae7add 100644
+--- a/modules/generator/src/main/kotlin/org/lwjgl/generator/Modules.kt
++++ b/modules/generator/src/main/kotlin/org/lwjgl/generator/Modules.kt
+@@ -38,6 +38,11 @@ enum class Module(
+         "org.lwjgl.system.linux",
+         "Contains bindings to native APIs specific to the Linux operating system."
+     ),
++    CORE_FREEBSD(
++        "core.freebsd",
++        "org.lwjgl.system.freebsd",
++        "Contains bindings to native APIs specific to the FreeBSD operating system."
++    ),
+     CORE_LINUX_LIBURING(
+         "core.linux.liburing",
+         "org.lwjgl.system.linux.liburing",
+diff --git a/modules/lwjgl/core/src/main/c/common_tools.h b/modules/lwjgl/core/src/main/c/common_tools.h
+index 78799c9..3aea1d4 100644
+--- a/modules/lwjgl/core/src/main/c/common_tools.h
++++ b/modules/lwjgl/core/src/main/c/common_tools.h
+@@ -10,6 +10,9 @@
+ #ifdef LWJGL_LINUX
+     #include "LinuxConfig.h"
+ #endif
++#ifdef LWJGL_FREEBSD
++    #include "FreeBSDConfig.h"
++#endif
+ #ifdef LWJGL_MACOS
+     #include "macOSConfig.h"
+ #endif
+diff --git a/modules/lwjgl/core/src/main/c/freebsd/FreeBSDConfig.h b/modules/lwjgl/core/src/main/c/freebsd/FreeBSDConfig.h
+new file mode 100644
+index 0000000..1e74df5
+--- /dev/null
++++ b/modules/lwjgl/core/src/main/c/freebsd/FreeBSDConfig.h
+@@ -0,0 +1,19 @@
++/*
++ * Copyright LWJGL. All rights reserved.
++ * License terms: https://www.lwjgl.org/license
++ */
++
++#include <stddef.h>
++#include <stdint.h>
++
++#define DISABLE_WARNINGS() \
++    _Pragma("GCC diagnostic push") \
++    _Pragma("GCC diagnostic ignored \"-Wall\"") \
++    _Pragma("GCC diagnostic ignored \"-Wextra\"")
++
++#define ENABLE_WARNINGS() \
++    _Pragma("GCC diagnostic pop")
++
++// JNIEXPORT_CRITICAL & CRITICAL are used as a workaround for JDK-8167409 on applicable functions.
++#define JNIEXPORT_CRITICAL static
++#define CRITICAL(function) _JavaCritical_##function
+diff --git a/modules/lwjgl/core/src/main/java/org/lwjgl/system/APIUtil.java b/modules/lwjgl/core/src/main/java/org/lwjgl/system/APIUtil.java
+index b502294..7265eaf 100644
+--- a/modules/lwjgl/core/src/main/java/org/lwjgl/system/APIUtil.java
++++ b/modules/lwjgl/core/src/main/java/org/lwjgl/system/APIUtil.java
+@@ -6,6 +6,7 @@ package org.lwjgl.system;
+ 
+ import org.lwjgl.*;
+ import org.lwjgl.system.libffi.*;
++import org.lwjgl.system.freebsd.*;
+ import org.lwjgl.system.linux.*;
+ import org.lwjgl.system.macosx.*;
+ import org.lwjgl.system.windows.*;
+@@ -124,6 +125,8 @@ public final class APIUtil {
+         switch (Platform.get()) {
+             case WINDOWS:
+                 return new WindowsLibrary(name);
++            case FREEBSD:
++                return new FreeBSDLibrary(name);
+             case LINUX:
+                 return new LinuxLibrary(name);
+             case MACOSX:
+diff --git a/modules/lwjgl/core/src/main/java/org/lwjgl/system/Platform.java b/modules/lwjgl/core/src/main/java/org/lwjgl/system/Platform.java
+index 1babac9..6715c39 100644
+--- a/modules/lwjgl/core/src/main/java/org/lwjgl/system/Platform.java
++++ b/modules/lwjgl/core/src/main/java/org/lwjgl/system/Platform.java
+@@ -13,6 +13,18 @@ import static org.lwjgl.system.APIUtil.*;
+ /** The platforms supported by LWJGL. */
+ public enum Platform {
+ 
++    FREEBSD("FreeBSD", "freebsd") {
++        private final Pattern SO = Pattern.compile("(?:^|/)lib\\w+[.]so(?:[.]\\d+)*$");
++
++        @Override
++        String mapLibraryName(String name) {
++            if (SO.matcher(name).find()) {
++                return name;
++            }
++
++            return System.mapLibraryName(name);
++        }
++    },
+     LINUX("Linux", "linux") {
+         private final Pattern SO = Pattern.compile("(?:^|/)lib\\w+[.]so(?:[.]\\d+)*$");
+ 
+@@ -83,7 +95,9 @@ public enum Platform {
+         String osName = System.getProperty("os.name");
+         if (osName.startsWith("Windows")) {
+             current = WINDOWS;
+-        } else if (osName.startsWith("Linux") || osName.startsWith("FreeBSD") || osName.startsWith("SunOS") || osName.startsWith("Unix")) {
++        } else if (osName.startsWith("FreeBSD")) {
++            current = FREEBSD;
++        } else if (osName.startsWith("Linux") || osName.startsWith("SunOS") || osName.startsWith("Unix")) {
+             current = LINUX;
+         } else if (osName.startsWith("Mac OS X") || osName.startsWith("Darwin")) {
+             current = MACOSX;
+diff --git a/modules/lwjgl/core/src/main/java/org/lwjgl/system/freebsd/FreeBSDLibrary.java b/modules/lwjgl/core/src/main/java/org/lwjgl/system/freebsd/FreeBSDLibrary.java
+new file mode 100644
+index 0000000..057cb4e
+--- /dev/null
++++ b/modules/lwjgl/core/src/main/java/org/lwjgl/system/freebsd/FreeBSDLibrary.java
+@@ -0,0 +1,53 @@
++/*
++ * Copyright LWJGL. All rights reserved.
++ * License terms: https://www.lwjgl.org/license
++ */
++package org.lwjgl.system.freebsd;
++
++import org.jspecify.annotations.*;
++import org.lwjgl.system.*;
++
++import java.nio.*;
++
++import static org.lwjgl.system.MemoryStack.*;
++import static org.lwjgl.system.MemoryUtil.*;
++import static org.lwjgl.system.freebsd.DynamicLinkLoader.*;
++
++/** Implements a {@link SharedLibrary} on the FreeBSD OS. */
++public class FreeBSDLibrary extends SharedLibrary.Default {
++
++    public FreeBSDLibrary(String name) {
++        this(name, loadLibrary(name));
++    }
++
++    public FreeBSDLibrary(String name, long handle) {
++        super(name, handle);
++    }
++
++    private static long loadLibrary(String name) {
++        long handle;
++        try (MemoryStack stack = stackPush()) {
++            handle = dlopen(stack.UTF8(name), RTLD_LAZY | RTLD_LOCAL);
++        }
++        if (handle == NULL) {
++            throw new UnsatisfiedLinkError("Failed to dynamically load library: " + name + "(error = " + dlerror() + ")");
++        }
++        return handle;
++    }
++
++    @Override
++    public @Nullable String getPath() {
++        return SharedLibraryUtil.getLibraryPath(address());
++    }
++
++    @Override
++    public long getFunctionAddress(ByteBuffer functionName) {
++        return dlsym(address(), functionName);
++    }
++
++    @Override
++    public void free() {
++        dlclose(address());
++    }
++
++}
+diff --git a/modules/lwjgl/core/src/templates/kotlin/core/freebsd/templates/DynamicLinkLoader.kt b/modules/lwjgl/core/src/templates/kotlin/core/freebsd/templates/DynamicLinkLoader.kt
+new file mode 100644
+index 0000000..fb8cd93
+--- /dev/null
++++ b/modules/lwjgl/core/src/templates/kotlin/core/freebsd/templates/DynamicLinkLoader.kt
+@@ -0,0 +1,48 @@
++/*
++ * Copyright LWJGL. All rights reserved.
++ * License terms: https://www.lwjgl.org/license
++ */
++package core.freebsd.templates
++
++import org.lwjgl.generator.*
++
++val dlfcn = "DynamicLinkLoader".nativeClass(Module.CORE_FREEBSD, nativeSubPath = "freebsd") {
++    nativeImport("<dlfcn.h>")
++
++    IntConstant(
++        "RTLD_LAZY".."1",
++        "RTLD_NOW".."2",
++        "RTLD_MODEMASK"..0x3,
++        "RTLD_GLOBAL"..0x100,
++        "RTLD_LOCAL".."0",
++        "RTLD_TRACE"..0x200,
++        "RTLD_NODELETE"..0x01000,
++        "RTLD_NOLOAD"..0x02000,
++        "RTLD_DEEPBIND"..0x04000
++    )
++
++    opaque_p(
++        "dlopen",
++
++        nullable..charUTF8.const.p("filename"),
++        int("mode")
++    )
++
++    charUTF8.p(
++        "dlerror",
++        void()
++    )
++
++    opaque_p(
++        "dlsym",
++
++        opaque_p("handle"),
++        charASCII.const.p("name")
++    )
++
++    int(
++        "dlclose",
++
++        opaque_p("handle")
++    )
++}
