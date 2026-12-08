@@ -1,7 +1,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { Hono } from 'hono'
-import { repoRaw } from './manifest'
+import { repoRaw } from './manifest.js'
 
 export type DocItem = { path: string; url: string; size: number }
 

@@ -1,10 +1,10 @@
-// 自检：bun api/selfcheck.ts（或 npm run check）
+// 自检：bun server/selfcheck.ts（或 npm run check）
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import app from '../index'
+import app from '../index.js'
 
 const root = await mkdtemp(join(tmpdir(), 'libs-api-'))
 process.env.PUBLISH_DIR = root
