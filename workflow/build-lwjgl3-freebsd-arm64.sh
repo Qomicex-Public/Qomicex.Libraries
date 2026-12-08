@@ -47,7 +47,9 @@ mkdir -p "$NATIVES/org/lwjgl/openal" "$NATIVES/org/lwjgl/shaderc"
 cp -H /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 "$NATIVES/org/lwjgl/glfw/libglfw.so"
 cp -H /tmp/pkgs/openal-soft/usr/local/lib/libopenal.so.1 "$NATIVES/org/lwjgl/openal/libopenal.so"
 cp -H /tmp/pkgs/sdl3/usr/local/lib/libSDL3.so.0 "$NATIVES/org/lwjgl/sdl/libSDL3.so"
-cp -H "$(find /tmp/pkgs/shaderc -name 'libshaderc.so*' | head -1)" "$NATIVES/org/lwjgl/shaderc/libshaderc.so"
+SHADERC_SO="$(find /tmp/pkgs/shaderc -name 'libshaderc_shared.so*' -o -name 'libshaderc.so*' | head -1)"
+[ -n "$SHADERC_SO" ] || { echo "::error::shaderc 包里没有库文件"; find /tmp/pkgs/shaderc -name '*.so*' | head; exit 1; }
+cp -H "$SHADERC_SO" "$NATIVES/org/lwjgl/shaderc/libshaderc.so"
 for dep in glslang spirv-tools; do
   [ -d "/tmp/pkgs/$dep" ] || continue
   find "/tmp/pkgs/$dep" -name 'lib*.so*' -type f -exec cp -H {} "$NATIVES/org/lwjgl/shaderc/" \;
