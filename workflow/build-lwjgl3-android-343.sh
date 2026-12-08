@@ -112,6 +112,20 @@ curl -sfL -o /tmp/shaderc.zip \
 unzip -o -j /tmp/shaderc.zip -d "$NATIVES/shaderc" >/dev/null
 [ -f "$NATIVES/shaderc/libshaderc.so" ] || mv "$NATIVES/shaderc"/*.so "$NATIVES/shaderc/libshaderc.so" 2>/dev/null || true
 
+# spvc（SPIRV-Cross C API）：MC 26.4 默认 Vulkan，反射/交叉编译要用
+if [ ! -f "$NATIVES/spvc/libspirv-cross.so" ]; then
+  [ -d /tmp/spvc-src ] || git clone --depth 1 https://github.com/KhronosGroup/SPIRV-Cross.git /tmp/spvc-src
+  cmake -S /tmp/spvc-src -B /tmp/spvc-build \
+    -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+    -DANDROID_ABI="$NDK_ABI" -DANDROID_PLATFORM="android-${API}" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DSPIRV_CROSS_ENABLE_TESTS=OFF -DSPIRV_CROSS_ENABLE_GLSL=ON -DSPIRV_CROSS_ENABLE_CPP=ON \
+    -DSPIRV_CROSS_ENABLE_C_API=ON -DSPIRV_CROSS_ENABLE_UTIL=ON >&2
+  cmake --build /tmp/spvc-build --target spirv-cross-c-shared -j"$JOBS" >&2
+  mkdir -p "$NATIVES/spvc"
+  cp -H "$(find /tmp/spvc-build -name 'libspirv-cross-c-shared.so*' -type f | head -1)" "$NATIVES/spvc/libspirv-cross.so"
+fi
+
 # 外部库都带调试信息，strip 掉再打包（SDL3 10MB、openal 15MB 能降到 1-2MB）
 for f in "$NATIVES"/sdl/libSDL3.so "$NATIVES"/openal/libopenal.so \
          "$NATIVES"/shaderc/libshaderc.so "$NATIVES"/jemalloc/libjemalloc.so \
@@ -121,7 +135,7 @@ done
 
 LWJGL_BUILD_ARCH="$ABI" LWJGL_BUILD_OFFLINE=true \
   PLATFORM=linux PLATFORM_ARCH="$ABI" OUT_ARCH="android-${ABI}" EXT=so \
-  KEEP="${KEEP:-sdl stb openal jemalloc freetype vma vulkan shaderc}" \
-  SHIP="${SHIP:-lwjgl lwjgl-sdl lwjgl-stb lwjgl-openal lwjgl-jemalloc lwjgl-freetype lwjgl-vma lwjgl-shaderc}" \
+  KEEP="${KEEP:-sdl stb openal jemalloc freetype vma vulkan shaderc spvc}" \
+  SHIP="${SHIP:-lwjgl lwjgl-sdl lwjgl-stb lwjgl-openal lwjgl-jemalloc lwjgl-freetype lwjgl-vma lwjgl-shaderc lwjgl-spvc}" \
   ANT_EXTRA="-Dgcc.prefix=${SHIM}/${NDK_TARGET}${API}-" \
   bash "$ROOT/workflow/build-lwjgl3.sh"

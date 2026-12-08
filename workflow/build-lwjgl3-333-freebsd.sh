@@ -90,7 +90,7 @@ GL_SO="$(find /tmp/pkgs-$ARCH/libglvnd -name 'libGL.so' | head -1)"
 # ---------- 5. 构建 ----------
 LWJGL_BUILD_ARCH="$ARCH" LWJGL_BUILD_OFFLINE=true \
   PLATFORM=freebsd PLATFORM_ARCH="$ARCH" OUT_ARCH="$OUT" EXT=so \
-  KEEP="${KEEP:-egl glfw vulkan opengl opengles stb freetype jemalloc}" \
-  SHIP="${SHIP:-lwjgl lwjgl-glfw lwjgl-opengl lwjgl-openal lwjgl-stb lwjgl-freetype lwjgl-jemalloc}" \
+  KEEP="${KEEP:-egl glfw vulkan opengl opengles stb freetype jemalloc tinyfd}" \
+  SHIP="${SHIP:-lwjgl lwjgl-glfw lwjgl-opengl lwjgl-openal lwjgl-stb lwjgl-freetype lwjgl-jemalloc lwjgl-tinyfd}" \
   ANT_EXTRA="-Dplatform=freebsd" \
   bash "$ROOT/workflow/build-lwjgl3.sh"

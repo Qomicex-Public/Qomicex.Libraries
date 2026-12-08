@@ -737,3 +737,21 @@ index 0000000..c9364f1
 +    )
 +
 +}
+diff --git a/modules/lwjgl/tinyfd/src/main/c/tinyfiledialogs.c b/modules/lwjgl/tinyfd/src/main/c/tinyfiledialogs.c
+index 3dcef01..1e34699 100644
+--- a/modules/lwjgl/tinyfd/src/main/c/tinyfiledialogs.c
++++ b/modules/lwjgl/tinyfd/src/main/c/tinyfiledialogs.c
+@@ -46,9 +46,13 @@ misrepresented as being the original software.
+ 
+ #ifndef __sun
+ #ifndef _POSIX_C_SOURCE
++#ifdef __FreeBSD__
++#define _POSIX_C_SOURCE 199506L /* realpath() on FreeBSD needs this */
++#else
+ #define _POSIX_C_SOURCE 2 /* to accept POSIX 2 in old ANSI C standards */
+ #endif
+ #endif
++#endif
+ 
+ #if !defined(_WIN32) && ( defined(__GNUC__) || defined(__clang__) )
+ #if !defined(_GNU_SOURCE)
