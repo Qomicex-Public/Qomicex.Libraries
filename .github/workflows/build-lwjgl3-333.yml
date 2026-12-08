@@ -1,0 +1,104 @@
+name: build-lwjgl3-333
+
+# LWJGL 3.3.3 的特殊平台 natives —— 给 MC ≤1.21.x 用（那条线锁 3.3.3，不需要 SDL/shaderc）。
+# 3.4.3 见 build-lwjgl3.yml；Android 3.3.3 见 build-lwjgl3-android.yml。
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: '只跑指定目标（linux-arm64 / freebsd-arm64；留空=全部）'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  linux-arm64:
+    name: 3.3.3 linux-arm64
+    runs-on: ubuntu-22.04
+    if: inputs.target == '' || contains(inputs.target, 'linux-arm64')
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Fetch LWJGL 3.3.3 source
+        run: git clone --depth 1 --branch 3.3.3 https://github.com/LWJGL/lwjgl3 src/lwjgl3-333
+
+      - name: Install cross toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ant curl zstd make cmake dpkg patchelf git \
+            gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
+            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev
+          aarch64-linux-gnu-gcc --version | head -1
+
+      - name: Build and publish
+        env:
+          LWJGL_SRC: ${{ github.workspace }}/src/lwjgl3-333
+          # 3.3.3 只有 GLFW 路线，没有 sdl / vulkan / vma / shaderc
+          KEEP: 'glfw opengl stb freetype'
+          SHIP: 'lwjgl lwjgl-glfw lwjgl-opengl lwjgl-openal lwjgl-stb lwjgl-freetype'
+        run: bash workflow/build-lwjgl3-linux-arm64.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lwjgl333-linux-arm64
+          path: publish/lwjgl/*natives-linux-arm64/3.3.3/
+          if-no-files-found: error
+
+  freebsd-arm64:
+    name: 3.3.3 freebsd-arm64
+    runs-on: ubuntu-22.04
+    if: inputs.target == '' || contains(inputs.target, 'freebsd-arm64')
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Fetch LWJGL 3.3.3 source
+        run: git clone --depth 1 --branch 3.3.3 https://github.com/LWJGL/lwjgl3 src/lwjgl3-333
+
+      - name: Install cross toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ant curl zstd jq make llvm clang lld lld-14 xz-utils patchelf
+          clang --version | head -1
+
+      - name: Build and publish
+        env:
+          LWJGL_SRC: ${{ github.workspace }}/src/lwjgl3-333
+          KEEP: 'glfw opengl stb freetype'
+          SHIP: 'lwjgl lwjgl-glfw lwjgl-opengl lwjgl-openal lwjgl-stb lwjgl-freetype'
+        run: bash workflow/build-lwjgl3-freebsd-arm64.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lwjgl333-freebsd-arm64
+          path: publish/lwjgl/*natives-freebsd-arm64/3.3.3/
+          if-no-files-found: error

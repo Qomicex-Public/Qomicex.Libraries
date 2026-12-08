@@ -9,7 +9,9 @@ cd "$ROOT"
 TRIPLET=aarch64-linux-gnu
 DEB_ARCH=arm64
 OUT_ARCH="${OUT_ARCH:-linux-arm64}"
-NATIVES="src/lwjgl3/bin/libs/native/linux/arm64"
+SRC="${LWJGL_SRC:-$ROOT/src/lwjgl3}"
+export LWJGL_SRC="$SRC"
+NATIVES="$SRC/bin/libs/native/linux/arm64"
 mkdir -p "$NATIVES/org/lwjgl"
 JOBS="$(nproc)"
 

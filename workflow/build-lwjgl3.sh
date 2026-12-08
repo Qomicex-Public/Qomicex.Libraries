@@ -12,20 +12,21 @@ OUT_ARCH="${OUT_ARCH:-${PLATFORM}-${PLATFORM_ARCH}}"
 EXT="${EXT:-so}"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+LWJGL_SRC="${LWJGL_SRC:-$ROOT/src/lwjgl3}"   # 可指向别的 checkout（例如 tag 3.3.3）
 
 # Minecraft 需要 core + 这 4 个 binding；egl/vulkan 是 glfw 模板的编译依赖，必须一起开。
 # shortcut: 手写白名单，MC 换 binding 时要同步改。
 KEEP="${KEEP:-egl glfw openal opengl stb vulkan}"
 # 从 build-bindings.xml 动态取全部 binding 名（含 <condition> 派生的 vma/remotery），
 # 手写列表漏过 vma 导致编了 C++ 模块。CLI -D 会覆盖文件里的 <condition>，所以能关掉。
-ALL="$(sed -n 's/.*\(name\|property\)="binding\.\([a-z0-9_]*\)".*/\2/p' "$ROOT/src/lwjgl3/config/build-bindings.xml" | sort -u | tr '\n' ' ')"
+ALL="$(sed -n 's/.*\(name\|property\)="binding\.\([a-z0-9_]*\)".*/\2/p' "$LWJGL_SRC/config/build-bindings.xml" | sort -u | tr '\n' ' ')"
 
 FLAGS=()
 for b in $ALL; do
   case " $KEEP " in *" $b "*) ;; *) FLAGS+=("-Dbinding.$b=false") ;; esac
 done
 
-cd "$ROOT/src/lwjgl3"
+cd "$LWJGL_SRC"
 # 模板编译要下 kotlinc，必须在非离线状态下做；离线只用于跳过 natives 依赖下载。
 # ANT_EXTRA 也要带上：跨平台构建靠 -Dplatform=<os> 指定目标平台的构建脚本。
 env -u LWJGL_BUILD_OFFLINE ant -emacs "${FLAGS[@]}" compile-templates ${ANT_EXTRA:-}
@@ -75,15 +76,15 @@ rev_for() {
     lwjgl-glfw)   [ -d "$ROOT/glfw-src" ]   && gitrev "$ROOT/glfw-src" && return ;;
     lwjgl-openal) [ -d "$ROOT/openal-src" ] && gitrev "$ROOT/openal-src" && return ;;
   esac
-  gitrev "$ROOT/src/lwjgl3"
+  gitrev "$LWJGL_SRC"
 }
 # FreeBSD base 没有 sha1sum，只有 sha1
 sha1_of() {
   if command -v sha1sum >/dev/null 2>&1; then sha1sum "$1" | cut -d' ' -f1; else sha1 -q "$1"; fi
 }
 
-LIB_VERSION="$(sed -n 's/^lwjglVersion=//p' "$ROOT/src/lwjgl3/gradle.properties" | head -1)"
-LIB_REV="$(gitrev "$ROOT/src/lwjgl3" | cut -c1-7)"
+LIB_VERSION="$(sed -n 's/^lwjglVersion=//p' "$LWJGL_SRC/gradle.properties" | head -1)"
+LIB_REV="$(gitrev "$LWJGL_SRC" | cut -c1-7)"
 
 manifest_for() {  # $1=lib $2=classifier（空表示 Java jar）
   local lib="$1" classifier="${2:-}"
@@ -101,10 +102,10 @@ manifest_for() {  # $1=lib $2=classifier（空表示 Java jar）
   } > "$ROOT/jar-manifest.txt"
 }
 
-NATIVE_DIR="$ROOT/src/lwjgl3/bin/libs/native/${PLATFORM}/${PLATFORM_ARCH}"
+NATIVE_DIR="$LWJGL_SRC/bin/libs/native/${PLATFORM}/${PLATFORM_ARCH}"
 if [ ! -d "$NATIVE_DIR" ]; then
   echo "::error::未生成原生库: $NATIVE_DIR"
-  ls -R "$ROOT/src/lwjgl3/bin/libs/native" || true
+  ls -R "$LWJGL_SRC/bin/libs/native" || true
   exit 1
 fi
 
@@ -154,7 +155,7 @@ done
 # 只有用 JDK 25 构建（JAVA8_HOME 指 JDK 8）时才会带上 META-INF/versions/11 和 /25 的多版本类，
 # 所以默认只在 linux-x64 job 里打开 JAVA_JARS，避免多个 job 产出不同内容的同名 jar。
 if [ "${JAVA_JARS:-0}" = "1" ]; then
-for dir in "$ROOT"/src/lwjgl3/bin/classes/lwjgl/*/; do
+for dir in "$LWJGL_SRC"/bin/classes/lwjgl/*/; do
   module="$(basename "$dir")"
   case "$module" in
     core) lib=lwjgl ;;

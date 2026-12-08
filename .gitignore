@@ -4,6 +4,7 @@ src/lwjgl3/bin/
 src/lwjgl3/modules/*/src/generated/
 src/lwjgl/libs/
 src/lwjgl3-android/bin/
+src/lwjgl3-333/
 .memory/
 node_modules/
 .vercel/

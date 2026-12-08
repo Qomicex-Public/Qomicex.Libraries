@@ -41,7 +41,8 @@ fetch_pkg spirv-cross
 # FreeBSD 没有 jemalloc 包（14 起从 base 移除），下面用源码交叉编
 
 cd "$ROOT"
-NATIVES=src/lwjgl3/bin/libs/native/freebsd/arm64
+export LWJGL_SRC="${LWJGL_SRC:-$ROOT/src/lwjgl3}"
+NATIVES="$LWJGL_SRC/bin/libs/native/freebsd/arm64"
 mkdir -p "$NATIVES/org/lwjgl" "$NATIVES/org/lwjgl/glfw" "$NATIVES/org/lwjgl/sdl"
 mkdir -p "$NATIVES/org/lwjgl/openal" "$NATIVES/org/lwjgl/shaderc"
 mkdir -p "$NATIVES/org/lwjgl/jemalloc" "$NATIVES/org/lwjgl/freetype" "$NATIVES/org/lwjgl/spvc"
