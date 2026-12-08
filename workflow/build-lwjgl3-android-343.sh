@@ -82,9 +82,39 @@ FT_SO="$(build_dep https://downloads.sourceforge.net/project/freetype/freetype2/
   'libfreetype.so*')"
 mkdir -p "$NATIVES/freetype" && cp -H "$FT_SO" "$NATIVES/freetype/libfreetype.so"
 
+# SDL3：MC 26.3+ 的窗口/输入全靠它，用 NDK 自带的 cmake toolchain 编
+if [ ! -f "$NATIVES/sdl/libSDL3.so" ]; then
+  [ -d /tmp/SDL3 ] || {
+    curl -sfL -o /tmp/sdl3.tar.gz "https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz" \
+      || { echo "::error::SDL3 下载失败"; exit 1; }
+    mkdir -p /tmp/SDL3 && tar -xzf /tmp/sdl3.tar.gz -C /tmp/SDL3 --strip-components 1
+  }
+  cmake -S /tmp/SDL3 -B /tmp/sdl3-build \
+    -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+    -DANDROID_ABI="$(case "$ABI" in arm64) echo arm64-v8a ;; arm32) echo armeabi-v7a ;; x64) echo x86_64 ;; x86) echo x86 ;; esac)" \
+    -DANDROID_PLATFORM="android-${API}" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_INSTALL=OFF >&2
+  cmake --build /tmp/sdl3-build -j"$(nproc)" >&2
+  mkdir -p "$NATIVES/sdl"
+  cp -H "$(find /tmp/sdl3-build -name 'libSDL3.so' -type f | head -1)" "$NATIVES/sdl/libSDL3.so"
+fi
+
+# openal / shaderc：直接用 Pojav 的 Android 预编译产物
+case "$ABI" in arm64) NDK_ABI=arm64-v8a ;; arm32) NDK_ABI=armeabi-v7a ;; x64) NDK_ABI=x86_64 ;; x86) NDK_ABI=x86 ;; esac
+mkdir -p "$NATIVES/openal" "$NATIVES/shaderc"
+curl -sfL -o "$NATIVES/openal/libopenal.so" \
+  "https://github.com/PojavLauncherTeam/PojavLauncher/raw/v3_openjdk/app_pojavlauncher/src/main/jniLibs/${NDK_ABI}/libopenal.so" \
+  || { echo "::error::openal 下载失败"; exit 1; }
+curl -sfL -o /tmp/shaderc.zip \
+  "https://github.com/PojavLauncherTeam/shaderc/releases/download/v2024.2-pojav/libshaderc-${NDK_ABI}.zip" \
+  || { echo "::error::shaderc 下载失败"; exit 1; }
+unzip -o -j /tmp/shaderc.zip -d "$NATIVES/shaderc" >/dev/null
+[ -f "$NATIVES/shaderc/libshaderc.so" ] || mv "$NATIVES/shaderc"/*.so "$NATIVES/shaderc/libshaderc.so" 2>/dev/null || true
+
 LWJGL_BUILD_ARCH="$ABI" LWJGL_BUILD_OFFLINE=true \
   PLATFORM=linux PLATFORM_ARCH="$ABI" OUT_ARCH="android-${ABI}" EXT=so \
-  KEEP="${KEEP:-stb jemalloc freetype vma vulkan}" \
-  SHIP="${SHIP:-lwjgl lwjgl-stb lwjgl-jemalloc lwjgl-freetype lwjgl-vma}" \
+  KEEP="${KEEP:-sdl stb jemalloc freetype vma vulkan shaderc}" \
+  SHIP="${SHIP:-lwjgl lwjgl-sdl lwjgl-stb lwjgl-jemalloc lwjgl-freetype lwjgl-vma lwjgl-shaderc}" \
   ANT_EXTRA="-Dgcc.prefix=${SHIM}/${NDK_TARGET}${API}-" \
   bash "$ROOT/workflow/build-lwjgl3.sh"
