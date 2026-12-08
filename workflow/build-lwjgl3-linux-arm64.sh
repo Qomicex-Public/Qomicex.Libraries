@@ -72,6 +72,7 @@ fetch_pool() {  # $1=pool 子目录  $2=包名匹配  $3=目标目录
 }
 
 mkdir -p "$NATIVES"/{sdl,jemalloc,freetype,shaderc,spvc,openal}
+fetch_pool pool/main/j/jemalloc       "libjemalloc2_[^\"]*_${DEB_ARCH}\.deb"          "$NATIVES/jemalloc"
 fetch_pool pool/main/libs/libsdl3     "libsdl3-0_[^\"]*_${DEB_ARCH}\.deb"            "$NATIVES/sdl"
 fetch_pool pool/main/j/jemalloc       "libjemalloc2_[^\"]*_${DEB_ARCH}\.deb"          "$NATIVES/jemalloc"
 fetch_pool pool/main/f/freetype       "libfreetype6_[^\"]*_${DEB_ARCH}\.deb"          "$NATIVES/freetype"

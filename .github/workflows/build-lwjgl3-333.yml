@@ -52,8 +52,8 @@ jobs:
         env:
           LWJGL_SRC: ${{ github.workspace }}/src/lwjgl3-333
           # 3.3.3 只有 GLFW 路线，没有 sdl / vulkan / vma / shaderc
-          KEEP: 'egl glfw vulkan opengl opengles stb freetype'
-          SHIP: 'lwjgl lwjgl-glfw lwjgl-opengl lwjgl-openal lwjgl-stb lwjgl-freetype'
+          KEEP: 'egl glfw vulkan opengl opengles stb freetype jemalloc tinyfd'
+          SHIP: 'lwjgl lwjgl-glfw lwjgl-opengl lwjgl-openal lwjgl-stb lwjgl-freetype lwjgl-jemalloc lwjgl-tinyfd'
         run: bash workflow/build-lwjgl3-linux-arm64.sh
 
       - uses: actions/upload-artifact@v4

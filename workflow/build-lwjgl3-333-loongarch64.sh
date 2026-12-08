@@ -58,9 +58,12 @@ fetch_pool() {  # $1=pool 子目录  $2=包名匹配  $3=目标目录
 }
 fetch_pool pool/main/o/openal-soft "libopenal1_[^\"]*_loong64\.deb" "$NATIVES/org/lwjgl/openal"
 fetch_pool pool/main/f/freetype    "libfreetype6_[^\"]*_loong64\.deb" "$NATIVES/org/lwjgl/freetype"
+mkdir -p "$NATIVES/org/lwjgl/jemalloc"
+fetch_pool pool/main/j/jemalloc    "libjemalloc2_[^\"]*_loong64\.deb" "$NATIVES/org/lwjgl/jemalloc"
 
 [ -e "$NATIVES/org/lwjgl/openal/libopenal.so" ]     || cp -H "$NATIVES"/org/lwjgl/openal/libopenal.so.*     "$NATIVES/org/lwjgl/openal/libopenal.so"
 [ -e "$NATIVES/org/lwjgl/freetype/libfreetype.so" ] || cp -H "$NATIVES"/org/lwjgl/freetype/libfreetype.so.* "$NATIVES/org/lwjgl/freetype/libfreetype.so"
+[ -e "$NATIVES/org/lwjgl/jemalloc/libjemalloc.so" ] || cp -H "$NATIVES"/org/lwjgl/jemalloc/libjemalloc.so.* "$NATIVES/org/lwjgl/jemalloc/libjemalloc.so"
 
 # opengl 链接要 -lGL：用桩库（loongarch 上驱动运行时会提供真的 libGL）
 mkdir -p glstub
@@ -79,7 +82,7 @@ done
 # ---------- 4. 构建 ----------
 LWJGL_BUILD_ARCH=loongarch64 LWJGL_BUILD_OFFLINE=true \
   PLATFORM=linux PLATFORM_ARCH=loongarch64 OUT_ARCH=linux-loongarch64 EXT=so \
-  KEEP="${KEEP:-egl glfw vulkan opengl opengles stb freetype}" \
-  SHIP="${SHIP:-lwjgl lwjgl-glfw lwjgl-opengl lwjgl-openal lwjgl-stb lwjgl-freetype}" \
+  KEEP="${KEEP:-egl glfw vulkan opengl opengles stb freetype jemalloc tinyfd}" \
+  SHIP="${SHIP:-lwjgl lwjgl-glfw lwjgl-opengl lwjgl-openal lwjgl-stb lwjgl-freetype lwjgl-jemalloc lwjgl-tinyfd}" \
   ANT_EXTRA="-Dgcc.libpath.opengl=$PWD/glstub" \
   bash "$ROOT/workflow/build-lwjgl3.sh"
