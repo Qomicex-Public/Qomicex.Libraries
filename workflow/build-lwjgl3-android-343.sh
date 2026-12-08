@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Android（NDK）下交叉编 LWJGL 3.4.3 的 natives —— MC 26.3+ 用 SDL/Vulkan 之后的路线。
+# 现为 spike：只编 core + stb，验证 3.4.3 的 C 代码能否在 bionic 上过。
+set -euo pipefail
+
+ROOT="${ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+cd "$ROOT"
+
+ABI="${ABI:-arm64}"
+case "$ABI" in
+  arm64) NDK_TARGET=aarch64-linux-android ;;
+  arm32) NDK_TARGET=armv7a-linux-androideabi ;;
+  x64)   NDK_TARGET=x86_64-linux-android ;;
+  x86)   NDK_TARGET=i686-linux-android ;;
+  *)     echo "::error::未知 ABI: $ABI"; exit 1 ;;
+esac
+API=21
+
+NDK="${ANDROID_NDK_HOME:-$(ls -d /usr/local/lib/android/sdk/ndk/* | sort -V | tail -1)}"
+[ -d "$NDK" ] || { echo "::error::找不到 NDK"; exit 1; }
+BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+TOOL="${BIN}/${NDK_TARGET}${API}-"
+
+# LWJGL 的构建脚本按 ${gcc.prefix}gcc / g++ / strip 找工具；NDK 里是 <target><api>-clang
+SHIM=/tmp/ndkbin
+mkdir -p "$SHIM"
+ln -sf "${TOOL}clang"   "${SHIM}/${NDK_TARGET}${API}-gcc"
+ln -sf "${TOOL}clang++" "${SHIM}/${NDK_TARGET}${API}-g++"
+ln -sf "${BIN}/llvm-strip" "${SHIM}/${NDK_TARGET}${API}-strip"
+
+NATIVES="src/lwjgl3/bin/libs/native/linux/${ABI}/org/lwjgl"
+mkdir -p "$NATIVES"
+
+# libffi：上游按平台预编译，Android 没有——必须自己用 NDK 编
+if [ ! -f "$NATIVES/libffi.a" ]; then
+  curl -sL -o /tmp/libffi.tgz https://github.com/libffi/libffi/releases/download/v3.8.0/libffi-3.8.0.tar.gz
+  tar -xzf /tmp/libffi.tgz -C /tmp
+  ( cd /tmp/libffi-3.8.0 \
+    && ./configure --host="${NDK_TARGET}" --disable-shared --enable-static CC="${TOOL}clang" \
+    && make -j"$(nproc)" )
+  cp /tmp/libffi-3.8.0/.libs/libffi.a "$NATIVES/libffi.a"
+fi
+
+LWJGL_BUILD_ARCH="$ABI" LWJGL_BUILD_OFFLINE=true \
+  PLATFORM=linux PLATFORM_ARCH="$ABI" OUT_ARCH="android-${ABI}" EXT=so \
+  KEEP="${KEEP:-stb}" \
+  SHIP="${SHIP:-lwjgl lwjgl-stb}" \
+  ANT_EXTRA="-Dgcc.prefix=${SHIM}/${NDK_TARGET}${API}-" \
+  bash "$ROOT/workflow/build-lwjgl3.sh"
