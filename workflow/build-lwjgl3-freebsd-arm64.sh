@@ -43,7 +43,7 @@ cp /tmp/pkgs/libffi/usr/local/lib/libffi.a "$NATIVES/org/lwjgl/libffi.a"
 cp -H /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 "$NATIVES/org/lwjgl/glfw/libglfw.so"
 cp -H /tmp/pkgs/openal-soft/usr/local/lib/libopenal.so.1 "$NATIVES/org/lwjgl/openal/libopenal.so"
 # opengl 模块链接时写死 -L/usr/local/lib -lGL，给链接器放一份 arm64 的 libGL
-GL_SO="$(find /tmp/pkgs -name 'libGL.so.1' -type f | head -1)"
+GL_SO="$(find /tmp/pkgs -name 'libGL.so' | head -1)"   # libglvnd 里是符号链接，别加 -type f
 [ -n "$GL_SO" ] || { echo "::error::预编译包里没有 libGL.so.1"; find /tmp/pkgs -name 'libGL*' | head; exit 1; }
 sudo mkdir -p /usr/local/lib
 sudo cp -H "$GL_SO" /usr/local/lib/libGL.so
