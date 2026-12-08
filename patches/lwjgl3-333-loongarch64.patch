@@ -30,7 +30,7 @@ index 6fc8796..f94323b 100644
  
      <property name="build.arch.${build.arch}" value="true"/>
 diff --git a/config/linux/build.xml b/config/linux/build.xml
-index 67a5d06..55256bf 100644
+index 67a5d06..488a621 100644
 --- a/config/linux/build.xml
 +++ b/config/linux/build.xml
 @@ -7,6 +7,7 @@
@@ -45,7 +45,7 @@ index 67a5d06..55256bf 100644
                  <arg line="-c -std=gnu++14" if:set="cpp"/>
                  <arg line="-m64" if:set="build.arch.x64"/>
                  <arg line="-m32 -mfpmath=sse -msse -msse2" if:set="build.arch.x86"/>
-+                <arg line="-march=loongarch64 -mabi=lp64d -Wno-error=implicit-function-declaration" if:set="build.arch.loongarch64"/>
++                <arg line="-march=loongarch64 -mabi=lp64d -DFFI_WIN64=0 -Wno-error=implicit-function-declaration -Wno-error=calloc-transposed-args" if:set="build.arch.loongarch64"/>
                  <arg line="-O3 @{lto} -fPIC @{flags} -pthread -DNDEBUG -DLWJGL_LINUX -DLWJGL_${build.arch}"/>
                  <arg line="-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -D_GNU_SOURCE"/>
                  <arg line="-D_FILE_OFFSET_BITS=64"/>
