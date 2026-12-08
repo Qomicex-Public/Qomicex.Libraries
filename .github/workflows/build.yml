@@ -1,8 +1,6 @@
 name: build
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -74,7 +72,6 @@ jobs:
   # glfw / openal 是两个上游预编译 .so，发行版没有 loong64 交叉包，这里先只出 core + stb。
   lwjgl3-natives-loongarch64:
     name: lwjgl3 natives (linux-loongarch64, cross)
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-26.04
     timeout-minutes: 120
     defaults:
