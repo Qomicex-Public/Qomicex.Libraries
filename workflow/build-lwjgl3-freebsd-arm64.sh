@@ -34,7 +34,7 @@ fetch_pkg() {
 fetch_pkg libffi
 fetch_pkg glfw
 fetch_pkg openal-soft
-fetch_pkg mesa-libs
+fetch_pkg libglvnd
 
 cd "$ROOT"
 NATIVES=src/lwjgl3/bin/libs/native/freebsd/arm64
@@ -43,8 +43,10 @@ cp /tmp/pkgs/libffi/usr/local/lib/libffi.a "$NATIVES/org/lwjgl/libffi.a"
 cp -H /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 "$NATIVES/org/lwjgl/glfw/libglfw.so"
 cp -H /tmp/pkgs/openal-soft/usr/local/lib/libopenal.so.1 "$NATIVES/org/lwjgl/openal/libopenal.so"
 # opengl 模块链接时写死 -L/usr/local/lib -lGL，给链接器放一份 arm64 的 libGL
+GL_SO="$(find /tmp/pkgs -name 'libGL.so.1' -type f | head -1)"
+[ -n "$GL_SO" ] || { echo "::error::预编译包里没有 libGL.so.1"; find /tmp/pkgs -name 'libGL*' | head; exit 1; }
 sudo mkdir -p /usr/local/lib
-sudo cp -H /tmp/pkgs/mesa-libs/usr/local/lib/libGL.so.1 /usr/local/lib/libGL.so
+sudo cp -H "$GL_SO" /usr/local/lib/libGL.so
 
 # 3. clang 包装：让 LWJGL 的 build.xml（直接调 clang/clang++）走上 arm64 目标
 mkdir -p crossbin
