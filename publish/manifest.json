@@ -1,6 +1,44 @@
 {
   "libraries": [
     {
+      "name": "org.lwjgl:lwjgl-freetype:3.3.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-freetype-natives-android-arm32/3.3.3/lwjgl-freetype-natives-android-arm32-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-freetype-natives-android-arm32/3.3.3/lwjgl-freetype-natives-android-arm32-3.3.3.jar",
+          "sha1": "b933429c1afe93e687c18873de3250b7ec745bd2",
+          "size": 350292
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-freetype:3.4.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-freetype-natives-android-arm32/3.4.3/lwjgl-freetype-natives-android-arm32-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-freetype-natives-android-arm32/3.4.3/lwjgl-freetype-natives-android-arm32-3.4.3.jar",
+          "sha1": "f4d3fc751e2fedcc9dacf5c52ed3d4937d27f363",
+          "size": 350053
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-freetype:3.3.3:natives-android-arm64",
       "downloads": {
         "artifact": {
@@ -46,6 +84,25 @@
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-freetype-natives-android-x64/3.3.3/lwjgl-freetype-natives-android-x64-3.3.3.jar",
           "sha1": "426db011ce4e86ff3d74b8481705febe2ba1b930",
           "size": 396844
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-freetype:3.4.3:natives-android-x64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-freetype-natives-android-x64/3.4.3/lwjgl-freetype-natives-android-x64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-freetype-natives-android-x64/3.4.3/lwjgl-freetype-natives-android-x64-3.4.3.jar",
+          "sha1": "5879ff9861cf8c14c1e389081e975c4d7df075b8",
+          "size": 396516
         }
       },
       "rules": [
@@ -143,6 +200,25 @@
           "size": 475148
         }
       }
+    },
+    {
+      "name": "org.lwjgl:lwjgl-glfw:3.3.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-glfw-natives-android-arm32/3.3.3/lwjgl-glfw-natives-android-arm32-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-glfw-natives-android-arm32/3.3.3/lwjgl-glfw-natives-android-arm32-3.3.3.jar",
+          "sha1": "4d1880b70f04e77d3d8a732202d86e6ed075f56b",
+          "size": 110931
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
     },
     {
       "name": "org.lwjgl:lwjgl-glfw:3.3.3:natives-android-arm64",
@@ -270,6 +346,25 @@
       }
     },
     {
+      "name": "org.lwjgl:lwjgl-jemalloc:3.4.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-jemalloc-natives-android-arm32/3.4.3/lwjgl-jemalloc-natives-android-arm32-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-jemalloc-natives-android-arm32/3.4.3/lwjgl-jemalloc-natives-android-arm32-3.4.3.jar",
+          "sha1": "e00dae7bcb6ce3365df8554d1a0fdcb115ceec76",
+          "size": 189922
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-jemalloc:3.4.3:natives-android-arm64",
       "downloads": {
         "artifact": {
@@ -277,6 +372,25 @@
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-jemalloc-natives-android-arm64/3.4.3/lwjgl-jemalloc-natives-android-arm64-3.4.3.jar",
           "sha1": "6a3ff5451bd5fe85153ddd965d419b67e1d38a1b",
           "size": 180497
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-jemalloc:3.4.3:natives-android-x64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-jemalloc-natives-android-x64/3.4.3/lwjgl-jemalloc-natives-android-x64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-jemalloc-natives-android-x64/3.4.3/lwjgl-jemalloc-natives-android-x64-3.4.3.jar",
+          "sha1": "12b2b3971cc82bc03aae9409b3aedebe883416be",
+          "size": 196837
         }
       },
       "rules": [
@@ -376,6 +490,25 @@
       }
     },
     {
+      "name": "org.lwjgl:lwjgl-nanovg:3.3.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-nanovg-natives-android-arm32/3.3.3/lwjgl-nanovg-natives-android-arm32-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-nanovg-natives-android-arm32/3.3.3/lwjgl-nanovg-natives-android-arm32-3.3.3.jar",
+          "sha1": "be934994265d92447c5cbc07b021070ecbd44d58",
+          "size": 161376
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-nanovg:3.3.3:natives-android-arm64",
       "downloads": {
         "artifact": {
@@ -402,6 +535,44 @@
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-nanovg-natives-android-x64/3.3.3/lwjgl-nanovg-natives-android-x64-3.3.3.jar",
           "sha1": "10a1d714f3a2bb5b1fe37854e28f51a30ff04379",
           "size": 180133
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl:3.3.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-natives-android-arm32/3.3.3/lwjgl-natives-android-arm32-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-natives-android-arm32/3.3.3/lwjgl-natives-android-arm32-3.3.3.jar",
+          "sha1": "f3c4a63924dae2aef3e6edb99fea126465892aff",
+          "size": 95028
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl:3.4.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-natives-android-arm32/3.4.3/lwjgl-natives-android-arm32-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-natives-android-arm32/3.4.3/lwjgl-natives-android-arm32-3.4.3.jar",
+          "sha1": "b35cb32a4469a62b197d876b651024a1e7d73597",
+          "size": 58871
         }
       },
       "rules": [
@@ -459,6 +630,25 @@
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-natives-android-x64/3.3.3/lwjgl-natives-android-x64-3.3.3.jar",
           "sha1": "31968118c9463b4882c059778692e998f59b5959",
           "size": 115949
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl:3.4.3:natives-android-x64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-natives-android-x64/3.4.3/lwjgl-natives-android-x64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-natives-android-x64/3.4.3/lwjgl-natives-android-x64-3.4.3.jar",
+          "sha1": "df4e91577e5ce43fa4ec66279799093161036c8a",
+          "size": 73757
         }
       },
       "rules": [
@@ -547,6 +737,25 @@
       ]
     },
     {
+      "name": "org.lwjgl:lwjgl-nuklear:3.3.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-nuklear-natives-android-arm32/3.3.3/lwjgl-nuklear-natives-android-arm32-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-nuklear-natives-android-arm32/3.3.3/lwjgl-nuklear-natives-android-arm32-3.3.3.jar",
+          "sha1": "b0c7203b59361ed0543b2c464e3c0e42ae8c94fe",
+          "size": 156401
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-nuklear:3.3.3:natives-android-arm64",
       "downloads": {
         "artifact": {
@@ -573,6 +782,44 @@
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-nuklear-natives-android-x64/3.3.3/lwjgl-nuklear-natives-android-x64-3.3.3.jar",
           "sha1": "be9e13e0e4f125ccf40aff7ff64f79b9d9612270",
           "size": 198671
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-openal:3.3.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-openal-natives-android-arm32/3.3.3/lwjgl-openal-natives-android-arm32-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-openal-natives-android-arm32/3.3.3/lwjgl-openal-natives-android-arm32-3.3.3.jar",
+          "sha1": "377b1ba1e4ca798b11be7b4051e572cbcb9ff859",
+          "size": 4553079
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-openal:3.4.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-openal-natives-android-arm32/3.4.3/lwjgl-openal-natives-android-arm32-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-openal-natives-android-arm32/3.4.3/lwjgl-openal-natives-android-arm32-3.4.3.jar",
+          "sha1": "7e82296608e8ce502603758f6ff3a4570385c2c9",
+          "size": 458942
         }
       },
       "rules": [
@@ -630,6 +877,25 @@
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-openal-natives-android-x64/3.3.3/lwjgl-openal-natives-android-x64-3.3.3.jar",
           "sha1": "b6489c3849d2cd9e01441c13f23e3fa5b5a3eb9d",
           "size": 4796440
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-openal:3.4.3:natives-android-x64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-openal-natives-android-x64/3.4.3/lwjgl-openal-natives-android-x64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-openal-natives-android-x64/3.4.3/lwjgl-openal-natives-android-x64-3.4.3.jar",
+          "sha1": "602c911a91040b694809b126032dbbe3dd94017e",
+          "size": 653939
         }
       },
       "rules": [
@@ -727,6 +993,25 @@
           "size": 148272
         }
       }
+    },
+    {
+      "name": "org.lwjgl:lwjgl-opengl:3.3.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-opengl-natives-android-arm32/3.3.3/lwjgl-opengl-natives-android-arm32-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-opengl-natives-android-arm32/3.3.3/lwjgl-opengl-natives-android-arm32-3.3.3.jar",
+          "sha1": "72a84a32e87abd10a558a8df565fe1d8e37dfef8",
+          "size": 64092
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
     },
     {
       "name": "org.lwjgl:lwjgl-opengl:3.3.3:natives-android-arm64",
@@ -854,6 +1139,25 @@
       }
     },
     {
+      "name": "org.lwjgl:lwjgl-opengles:3.3.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-opengles-natives-android-arm32/3.3.3/lwjgl-opengles-natives-android-arm32-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-opengles-natives-android-arm32/3.3.3/lwjgl-opengles-natives-android-arm32-3.3.3.jar",
+          "sha1": "186df5f6e1efa815b67759905449a4c1e9ffb3f8",
+          "size": 28104
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-opengles:3.3.3:natives-android-arm64",
       "downloads": {
         "artifact": {
@@ -880,6 +1184,25 @@
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-opengles-natives-android-x64/3.3.3/lwjgl-opengles-natives-android-x64-3.3.3.jar",
           "sha1": "5e6063355e7529aef86e76d5ec81f429c6d6f4f4",
           "size": 37348
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-par:3.3.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-par-natives-android-arm32/3.3.3/lwjgl-par-natives-android-arm32-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-par-natives-android-arm32/3.3.3/lwjgl-par-natives-android-arm32-3.3.3.jar",
+          "sha1": "75643cfc6f211bbc5bea1eb47dcea8f4b34129ed",
+          "size": 28465
         }
       },
       "rules": [
@@ -930,6 +1253,25 @@
       ]
     },
     {
+      "name": "org.lwjgl:lwjgl-sdl:3.4.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-sdl-natives-android-arm32/3.4.3/lwjgl-sdl-natives-android-arm32-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-sdl-natives-android-arm32/3.4.3/lwjgl-sdl-natives-android-arm32-3.4.3.jar",
+          "sha1": "9210646b7c89a64ca924886679be268a23a3dc2c",
+          "size": 848202
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-sdl:3.4.3:natives-android-arm64",
       "downloads": {
         "artifact": {
@@ -937,6 +1279,25 @@
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-sdl-natives-android-arm64/3.4.3/lwjgl-sdl-natives-android-arm64-3.4.3.jar",
           "sha1": "532f9b956ab257ad38724b5340bca509270cfd3b",
           "size": 898023
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-sdl:3.4.3:natives-android-x64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-sdl-natives-android-x64/3.4.3/lwjgl-sdl-natives-android-x64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-sdl-natives-android-x64/3.4.3/lwjgl-sdl-natives-android-x64-3.4.3.jar",
+          "sha1": "ae11c2456ab6cb8e726c381036146e436ab85f80",
+          "size": 1027643
         }
       },
       "rules": [
@@ -1036,6 +1397,44 @@
       }
     },
     {
+      "name": "org.lwjgl:lwjgl-shaderc:3.3.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-shaderc-natives-android-arm32/3.3.3/lwjgl-shaderc-natives-android-arm32-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-shaderc-natives-android-arm32/3.3.3/lwjgl-shaderc-natives-android-arm32-3.3.3.jar",
+          "sha1": "28c311d638c92198288a4e579229b622964ca112",
+          "size": 2228166
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-shaderc:3.4.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-shaderc-natives-android-arm32/3.4.3/lwjgl-shaderc-natives-android-arm32-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-shaderc-natives-android-arm32/3.4.3/lwjgl-shaderc-natives-android-arm32-3.4.3.jar",
+          "sha1": "9706aac2887b91c43525ea94bc8c3ae905c69d52",
+          "size": 2228170
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-shaderc:3.3.3:natives-android-arm64",
       "downloads": {
         "artifact": {
@@ -1081,6 +1480,25 @@
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-shaderc-natives-android-x64/3.3.3/lwjgl-shaderc-natives-android-x64-3.3.3.jar",
           "sha1": "a0e328a6b51afd561b2015f68d5ef8985f36cec2",
           "size": 2666205
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-shaderc:3.4.3:natives-android-x64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-shaderc-natives-android-x64/3.4.3/lwjgl-shaderc-natives-android-x64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-shaderc-natives-android-x64/3.4.3/lwjgl-shaderc-natives-android-x64-3.4.3.jar",
+          "sha1": "3791af851234e83f143c6e5b5bec96311844d514",
+          "size": 2666209
         }
       },
       "rules": [
@@ -1267,6 +1685,44 @@
       }
     },
     {
+      "name": "org.lwjgl:lwjgl-stb:3.3.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-stb-natives-android-arm32/3.3.3/lwjgl-stb-natives-android-arm32-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-stb-natives-android-arm32/3.3.3/lwjgl-stb-natives-android-arm32-3.3.3.jar",
+          "sha1": "647bfed2c316d9179732633f548dec63388b7d64",
+          "size": 161121
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-stb:3.4.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-stb-natives-android-arm32/3.4.3/lwjgl-stb-natives-android-arm32-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-stb-natives-android-arm32/3.4.3/lwjgl-stb-natives-android-arm32-3.4.3.jar",
+          "sha1": "3adcee1301247eca5fd4f75c8b4263acce3416df",
+          "size": 194881
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-stb:3.3.3:natives-android-arm64",
       "downloads": {
         "artifact": {
@@ -1312,6 +1768,25 @@
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-stb-natives-android-x64/3.3.3/lwjgl-stb-natives-android-x64-3.3.3.jar",
           "sha1": "d7d0e05e965372e39ce7260db68e33fab6063da5",
           "size": 199243
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-stb:3.4.3:natives-android-x64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-stb-natives-android-x64/3.4.3/lwjgl-stb-natives-android-x64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-stb-natives-android-x64/3.4.3/lwjgl-stb-natives-android-x64-3.4.3.jar",
+          "sha1": "6bc5e6c5e2bff1320ef537dd0653fa9724aa65d1",
+          "size": 224672
         }
       },
       "rules": [
@@ -1411,6 +1886,25 @@
       }
     },
     {
+      "name": "org.lwjgl:lwjgl-tinyfd:3.3.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-tinyfd-natives-android-arm32/3.3.3/lwjgl-tinyfd-natives-android-arm32-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-tinyfd-natives-android-arm32/3.3.3/lwjgl-tinyfd-natives-android-arm32-3.3.3.jar",
+          "sha1": "98901e07a76f9502a8b8d460438f85fe50cafe06",
+          "size": 37429
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-tinyfd:3.3.3:natives-android-arm64",
       "downloads": {
         "artifact": {
@@ -1437,6 +1931,44 @@
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-tinyfd-natives-android-x64/3.3.3/lwjgl-tinyfd-natives-android-x64-3.3.3.jar",
           "sha1": "1038a2ee1264775c0461461a0e4e400e9b332739",
           "size": 37449
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-vma:3.3.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-vma-natives-android-arm32/3.3.3/lwjgl-vma-natives-android-arm32-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-vma-natives-android-arm32/3.3.3/lwjgl-vma-natives-android-arm32-3.3.3.jar",
+          "sha1": "fab87e6bd3697de0a33b754e9666a286f8f4ca39",
+          "size": 106912
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-vma:3.4.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-vma-natives-android-arm32/3.4.3/lwjgl-vma-natives-android-arm32-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-vma-natives-android-arm32/3.4.3/lwjgl-vma-natives-android-arm32-3.4.3.jar",
+          "sha1": "d4144c60cd1c7ead3de56780d2a93191ad5036bf",
+          "size": 109746
         }
       },
       "rules": [
@@ -1494,6 +2026,25 @@
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-vma-natives-android-x64/3.3.3/lwjgl-vma-natives-android-x64-3.3.3.jar",
           "sha1": "e8289cb9ee4371f10373e23b37d0755bcbb0b1f5",
           "size": 113165
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-vma:3.4.3:natives-android-x64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-vma-natives-android-x64/3.4.3/lwjgl-vma-natives-android-x64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-vma-natives-android-x64/3.4.3/lwjgl-vma-natives-android-x64-3.4.3.jar",
+          "sha1": "5ca56703f17dcdd539c894cfd03b0ce8cf37d0eb",
+          "size": 114982
         }
       },
       "rules": [
