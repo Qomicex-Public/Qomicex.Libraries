@@ -112,6 +112,13 @@ curl -sfL -o /tmp/shaderc.zip \
 unzip -o -j /tmp/shaderc.zip -d "$NATIVES/shaderc" >/dev/null
 [ -f "$NATIVES/shaderc/libshaderc.so" ] || mv "$NATIVES/shaderc"/*.so "$NATIVES/shaderc/libshaderc.so" 2>/dev/null || true
 
+# 外部库都带调试信息，strip 掉再打包（SDL3 10MB、openal 15MB 能降到 1-2MB）
+for f in "$NATIVES"/sdl/libSDL3.so "$NATIVES"/openal/libopenal.so \
+         "$NATIVES"/shaderc/libshaderc.so "$NATIVES"/jemalloc/libjemalloc.so \
+         "$NATIVES"/freetype/libfreetype.so; do
+  [ -f "$f" ] && "${BIN}/llvm-strip" --strip-unneeded "$f" 2>/dev/null || true
+done
+
 LWJGL_BUILD_ARCH="$ABI" LWJGL_BUILD_OFFLINE=true \
   PLATFORM=linux PLATFORM_ARCH="$ABI" OUT_ARCH="android-${ABI}" EXT=so \
   KEEP="${KEEP:-sdl stb openal jemalloc freetype vma vulkan shaderc}" \
