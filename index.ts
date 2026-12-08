@@ -4,6 +4,7 @@ import { cors } from 'hono/cors'
 import * as docs from './server/docs.js'
 import * as libs from './server/libs.js'
 import * as manifest from './server/manifest.js'
+import * as swagger from './server/swagger.js'
 
 const app = new Hono()
 
@@ -11,5 +12,6 @@ app.use('*', cors())
 app.route('/', manifest.routes)
 app.route('/', libs.routes)
 app.route('/', docs.routes)
+app.route('/', swagger.routes)
 
 export default app

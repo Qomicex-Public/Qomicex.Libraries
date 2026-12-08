@@ -137,6 +137,8 @@ routes.get('/api', (c) =>
     libraries: '/api/libraries?os=linux&q=lwjgl',
     download: '/file/<path>',
     docs: '/api/docs',
+    openapi: '/api/openapi.json',
+    docIndex: '/api/docs/index.json',
   }),
 )
 

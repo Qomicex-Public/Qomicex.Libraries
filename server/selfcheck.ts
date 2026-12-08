@@ -41,7 +41,7 @@ assert.equal(dl.headers.get('content-type'), 'application/java-archive')
 
 assert.equal((await app.request(`${origin}/file/..%2Fsecret.jar`)).status, 400)
 
-const docs = (await json('/api/docs')) as any
+const docs = (await json('/api/docs/index.json')) as any
 assert.equal(docs.docs.length, 1)
 assert.equal(docs.docs[0].path, 'ports.md')
 assert.equal(docs.docs[0].url, `${origin}/docs/ports.md`)
@@ -64,6 +64,21 @@ assert.equal(await raw.text(), md)
 
 assert.equal((await app.request(`${origin}/docs/..%2Fsecret.md`)).status, 400)
 assert.equal((await app.request(`${origin}/docs/missing.md`)).status, 404)
+
+const ui = await app.request(`${origin}/api/docs`)
+assert.equal(ui.status, 200)
+assert.match(ui.headers.get('content-type') ?? '', /text\/html/)
+assert.match(await ui.text(), /swagger-ui-bundle\.js/)
+
+const spec = (await json('/api/openapi.json')) as any
+assert.equal(spec.openapi, '3.0.3')
+assert.ok(spec.paths['/api/manifest.json'])
+assert.ok(spec.paths['/file/{path}'])
+
+const asset = await app.request(`${origin}/api/docs/assets/swagger-ui.css`)
+assert.equal(asset.status, 200)
+assert.match(asset.headers.get('content-type') ?? '', /text\/css/)
+assert.equal((await app.request(`${origin}/api/docs/assets/..%2Fpackage.json`)).status, 400)
 assert.equal((await app.request(`${origin}/api`)).status, 200)
 
 console.log('selfcheck OK')

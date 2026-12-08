@@ -12,7 +12,9 @@
 | `GET /api/manifest.json` | 完整 manifest，Minecraft `libraries` 格式；`downloads.artifact.url` 改写为 `<本服务>/file/<path>` |
 | `GET /api/libraries?os=linux&q=lwjgl` | 过滤后的 manifest（`os` 匹配 `rules[].os.name`，`q` 是 name 子串） |
 | `GET /file/<path>` | 下载 jar；本地 `publish/<path>` 存在就直接返回，否则代理上游 |
-| `GET /api/docs` | 文档索引 `{docs:[{path,url,raw,size}]}` |
+| `GET /api/docs` | 交互式 API 文档（Swagger UI，自托管静态资源） |
+| `GET /api/openapi.json` | OpenAPI 3 描述 |
+| `GET /api/docs/index.json` | 仓库文档索引 `{docs:[{path,url,raw,size}]}` |
 | `GET /docs` | 文档站首页，重定向到第一篇 |
 | `GET /docs/<path>` | 渲染后的 HTML 文档页 |
 | `GET /docs/<path>?raw=1` | Markdown 原文 |

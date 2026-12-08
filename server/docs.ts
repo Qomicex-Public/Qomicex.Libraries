@@ -123,7 +123,7 @@ function page(title: string, docs: DocItem[], current: string, body: string): st
 
 export const routes = new Hono()
 
-routes.get('/api/docs', async (c) => {
+routes.get('/api/docs/index.json', async (c) => {
   const docs = await listDocs(new URL(c.req.url).origin)
   if (!docs.length) return c.json({ error: 'no docs', hint: `无法列出 ${repoRaw()}/docs` }, 502)
   c.header('cache-control', 'public, max-age=300')
