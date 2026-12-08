@@ -67,6 +67,7 @@ jobs:
         run: bash workflow/package-android.sh "${{ matrix.abi }}"
 
       - uses: actions/upload-artifact@v4
+        if: inputs.abi == '' || contains(inputs.abi, matrix.abi)
         with:
           name: natives-android-${{ matrix.abi }}
           path: publish/
