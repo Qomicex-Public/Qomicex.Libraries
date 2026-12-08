@@ -125,7 +125,10 @@ done < <(find "$NATIVE_DIR" -name "lib*.$EXT" -type f)
 
 [ "$found" -gt 0 ] || { echo "::error::没找到任何 lib*.$EXT"; exit 1; }
 
-# Java jar 与架构无关；主 jar 根部也带一份 natives 的 .sha1（官方 jar 就是这个结构）
+# Java jar 与架构无关；主 jar 根部也带一份 natives 的 .sha1（官方 jar 就是这个结构）。
+# 只有用 JDK 25 构建（JAVA8_HOME 指 JDK 8）时才会带上 META-INF/versions/11 和 /25 的多版本类，
+# 所以默认只在 linux-x64 job 里打开 JAVA_JARS，避免多个 job 产出不同内容的同名 jar。
+if [ "${JAVA_JARS:-0}" = "1" ]; then
 for dir in "$ROOT"/src/lwjgl3/bin/classes/lwjgl/*/; do
   module="$(basename "$dir")"
   case "$module" in
@@ -147,4 +150,5 @@ for dir in "$ROOT"/src/lwjgl3/bin/classes/lwjgl/*/; do
   [ -z "$sha" ] || rm -f "$dir/$(basename "$sha")"
   echo "published ${lib}/${LIB_VERSION} <- $(find "$dir" -name '*.class' | wc -l) classes"
 done
+fi
 rm -f "$ROOT/jar-manifest.txt"
