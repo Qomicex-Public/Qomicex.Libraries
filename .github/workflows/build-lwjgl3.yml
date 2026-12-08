@@ -97,10 +97,13 @@ jobs:
 
       - name: Build and publish
         shell: cpa.sh {0}
-        env:
-          KEEP: 'egl glfw sdl openal opengl stb jemalloc freetype shaderc spvc vma vulkan'
-          SHIP: 'lwjgl lwjgl-glfw lwjgl-sdl lwjgl-openal lwjgl-opengl lwjgl-stb lwjgl-jemalloc lwjgl-freetype lwjgl-shaderc lwjgl-spvc lwjgl-vma lwjgl-vulkan'
-        run: PLATFORM=freebsd PLATFORM_ARCH=x64 OUT_ARCH=freebsd-x64 EXT=so ANT_EXTRA="-Dclang.version.print=true" bash workflow/build-lwjgl3.sh
+        # 注意：VM 里看不到 GitHub step 的 env，必须写在命令里
+        run: |
+          KEEP='egl glfw sdl openal opengl stb jemalloc freetype shaderc spvc vma vulkan' \
+          SHIP='lwjgl lwjgl-glfw lwjgl-sdl lwjgl-openal lwjgl-opengl lwjgl-stb lwjgl-jemalloc lwjgl-freetype lwjgl-shaderc lwjgl-spvc lwjgl-vma lwjgl-vulkan' \
+          PLATFORM=freebsd PLATFORM_ARCH=x64 OUT_ARCH=freebsd-x64 EXT=so \
+          ANT_EXTRA="-Dclang.version.print=true" \
+          bash workflow/build-lwjgl3.sh
 
       - uses: actions/upload-artifact@v4
         with:
