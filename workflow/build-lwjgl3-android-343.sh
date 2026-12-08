@@ -120,8 +120,9 @@ if [ ! -f "$NATIVES/spvc/libspirv-cross.so" ]; then
     -DANDROID_ABI="$NDK_ABI" -DANDROID_PLATFORM="android-${API}" \
     -DCMAKE_BUILD_TYPE=Release \
     -DSPIRV_CROSS_ENABLE_TESTS=OFF -DSPIRV_CROSS_ENABLE_GLSL=ON -DSPIRV_CROSS_ENABLE_CPP=ON \
-    -DSPIRV_CROSS_ENABLE_C_API=ON -DSPIRV_CROSS_ENABLE_UTIL=ON >&2
-  cmake --build /tmp/spvc-build -j"$(nproc)" >&2
+    -DSPIRV_CROSS_ENABLE_C_API=ON -DSPIRV_CROSS_ENABLE_UTIL=ON \
+    -DSPIRV_CROSS_SHARED=ON >&2
+  cmake --build /tmp/spvc-build --target spirv-cross-c-shared -j"$(nproc)" >&2
   mkdir -p "$NATIVES/spvc"
   cp -H "$(find /tmp/spvc-build -name 'libspirv-cross-c-shared.so*' -type f | head -1)" "$NATIVES/spvc/libspirv-cross.so"
 fi
@@ -129,7 +130,7 @@ fi
 # 外部库都带调试信息，strip 掉再打包（SDL3 10MB、openal 15MB 能降到 1-2MB）
 for f in "$NATIVES"/sdl/libSDL3.so "$NATIVES"/openal/libopenal.so \
          "$NATIVES"/shaderc/libshaderc.so "$NATIVES"/jemalloc/libjemalloc.so \
-         "$NATIVES"/freetype/libfreetype.so; do
+         "$NATIVES"/freetype/libfreetype.so "$NATIVES"/spvc/libspirv-cross.so; do
   [ -f "$f" ] && "${BIN}/llvm-strip" --strip-unneeded "$f" 2>/dev/null || true
 done
 
