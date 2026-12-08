@@ -6,10 +6,30 @@
 | --- | --- | --- |
 | Fedora (x64/arm64) | 就是 Linux | 上游 `natives-linux` / `natives-linux-arm64` 直接可用，不用自己编 |
 | FreeBSD x64 | 上游支持 | CI 里用 FreeBSD VM 自建，已跑通 |
-| FreeBSD arm64 | 只有 x86-64 构建脚本 | 需移植，未做 |
+| FreeBSD arm64 | **CI 已产出全部 MC 所需 natives** | x86 交叉编译，4 分钟；未在真机验证 |
 | loongarch64 (Linux) | **CI 已产出全部 MC 所需 natives** | 见下，交叉编译，未在真机验证 |
 | Android | 上游无支持：LWJGL3 走 GLFW/X11/GLX，Android 只有 EGL/GLES | 从这两个仓库编不出来，需要 PojavLauncher 那条线 |
 | LWJGL2 (MC ≤1.12) | 只有 x86/x64 原生代码 | loongarch/Android 上是死路 |
+
+## FreeBSD arm64 实现
+
+上游只有 FreeBSD x86-64 的原生构建脚本，且 `libffi.a` / `libglfw.so` / `libopenal.so` 都只有 x64 预编译版。
+**不要用 QEMU 全系统模拟**：`cross-platform-actions` 的 arm64 VM 在 x86 runner 上是纯 TCG，实测 81 分钟还没跑完。
+现在走 x86 上的交叉编译（`workflow/build-lwjgl3-freebsd-arm64.sh`），4 分钟完成：
+
+1. `download.freebsd.org/.../arm64/14.4-RELEASE/base.txz` 当 sysroot（系统头文件 + 库）
+2. `pkg.freebsd.org/FreeBSD:14:aarch64`（注意 ABI 是 `aarch64` 不是 `arm64`）抽 arm64 包：`glfw`、`openal-soft`、`libglvnd`（`libGL.so` 在 libglvnd 里，不是 mesa-libs）
+3. `clang` 包装脚本注入 `--target=aarch64-unknown-freebsd14.4 --sysroot=... -fuse-ld=lld`
+4. `libffi` 必须自己交叉编：ports 里的静态库没带 `-fPIC`，链进 .so 会 `R_AARCH64_ABS64 ... recompile with -fPIC`
+5. `ant -Dplatform=freebsd -DLWJGL_BUILD_ARCH=arm64`——在 Linux 主机上不写 `-Dplatform` 会走成 `config/linux/build.xml`
+
+其它踩过的坑：Linux JDK 没有 `include/freebsd/jni_md.h`（软链到 `linux/`）；宿主 GNU `strip` 不认 aarch64 FreeBSD ELF（换 `llvm-strip`）；`-Dclang.version.print=true` 里的 `sh -o pipefail` 在 Ubuntu 的 dash 下非法。
+
+产物已校验：`ELF`, `EI_OSABI=9 (FreeBSD)`, `e_machine=183 (AArch64)`。
+
+### 未验证
+
+从没在真实 FreeBSD arm64 上跑过；`libGL` 只是一个供链接用的 arm64 副本，运行时用系统的。
 
 ## loongarch64 实现
 
