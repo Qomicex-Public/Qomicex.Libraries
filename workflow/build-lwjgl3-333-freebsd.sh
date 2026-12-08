@@ -18,7 +18,7 @@ JOBS="$(nproc)"
 
 export LWJGL_SRC="${LWJGL_SRC:-$ROOT/src/lwjgl3-333}"
 [ -d "$LWJGL_SRC" ] || { echo "::error::没有 3.3.3 源码"; exit 1; }
-git -c safe.directory='*' -C "$LWJGL_SRC" apply "$ROOT/patches/lwjgl3-333-freebsd.patch"
+git -c safe.directory='*' -C "$LWJGL_SRC" apply --ignore-cr-at-eol "$ROOT/patches/lwjgl3-333-freebsd.patch"
 
 NATIVES="$LWJGL_SRC/bin/libs/native/freebsd/$ARCH"
 mkdir -p "$NATIVES/org/lwjgl"/{glfw,openal,freetype,jemalloc}
