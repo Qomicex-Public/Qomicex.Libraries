@@ -49,7 +49,7 @@ if [ ! -f "$NATIVES/org/lwjgl/libffi.a" ]; then
   curl -sfL -o /tmp/libffi.tgz https://github.com/libffi/libffi/releases/download/v3.4.6/libffi-3.4.6.tar.gz
   rm -rf /tmp/libffi-3.4.6 && tar -xzf /tmp/libffi.tgz -C /tmp
   ( cd /tmp/libffi-3.4.6 \
-    && CFLAGS="-O2 -fPIC" ./configure --host="$TARGET" --disable-shared --enable-static >&2 \
+    && CFLAGS="-O2 -fPIC" CC="$ROOT/crossbin-$ARCH/clang" ./configure --host="$TARGET" --disable-shared --enable-static >&2 \
     && make -j"$JOBS" >&2 )
   cp "$(find /tmp/libffi-3.4.6 -path '*.libs/libffi.a' | head -1)" "$NATIVES/org/lwjgl/libffi.a"
 fi
