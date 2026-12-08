@@ -59,7 +59,9 @@ export PATH="$ROOT/crossbin:$PATH"
 file /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 /tmp/pkgs/openal-soft/usr/local/lib/libopenal.so.1
 
 # 4. 构建（glfw/openal 由上面预编译包提供，所以编译阶段只留 core/opengl/stb）
-LWJGL_BUILD_OFFLINE=true PLATFORM=freebsd PLATFORM_ARCH=arm64 OUT_ARCH=freebsd-arm64 EXT=so \
+# 在 Linux 主机上 ant 会检测成 platform=linux，必须显式 -Dplatform=freebsd 才走 FreeBSD 的构建脚本。
+LWJGL_BUILD_ARCH=arm64 LWJGL_BUILD_OFFLINE=true \
+  PLATFORM=freebsd PLATFORM_ARCH=arm64 OUT_ARCH=freebsd-arm64 EXT=so \
   KEEP="egl opengl stb vulkan" \
-  ANT_EXTRA="-Dclang.version.print=true" \
+  ANT_EXTRA="-Dplatform=freebsd -Dclang.version.print=true" \
   bash "$ROOT/workflow/build-lwjgl3.sh"

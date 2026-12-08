@@ -25,7 +25,8 @@ done
 
 cd "$ROOT/src/lwjgl3"
 # 模板编译要下 kotlinc，必须在非离线状态下做；离线只用于跳过 natives 依赖下载。
-env -u LWJGL_BUILD_OFFLINE ant -emacs "${FLAGS[@]}" compile-templates
+# ANT_EXTRA 也要带上：跨平台构建靠 -Dplatform=<os> 指定目标平台的构建脚本。
+env -u LWJGL_BUILD_OFFLINE ant -emacs "${FLAGS[@]}" compile-templates ${ANT_EXTRA:-}
 ant -emacs "${FLAGS[@]}" compile-native ${ANT_EXTRA:-}
 
 # 只发布 Minecraft 用得到的 5 个模块
