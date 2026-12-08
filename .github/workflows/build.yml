@@ -2,6 +2,11 @@ name: build
 
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: '只跑指定目标（逗号分隔，留空=全部）：linux-x64, freebsd-x64, freebsd-arm64, loongarch64'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -14,6 +19,7 @@ jobs:
   lwjgl3-natives:
     name: lwjgl3 natives (${{ matrix.arch }})
     runs-on: ubuntu-22.04
+    if: inputs.only == '' || contains(inputs.only, matrix.arch)
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -68,11 +74,52 @@ jobs:
           path: publish/
           if-no-files-found: error
 
+  # FreeBSD arm64：上游只有 x86-64 原生构建，且在 FreeBSD arm64 下 libffi/glfw/openal 都要从源码编。
+  lwjgl3-natives-freebsd-arm64:
+    name: lwjgl3 natives (freebsd-arm64)
+    runs-on: ubuntu-22.04
+    if: inputs.only == '' || contains(inputs.only, 'freebsd-arm64')
+    timeout-minutes: 350
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Start FreeBSD arm64 VM
+        uses: cross-platform-actions/action@v1.4.0
+        with:
+          operating_system: freebsd
+          architecture: arm64
+          version: '14.4'
+          memory: 8G
+
+      - name: Install build dependencies
+        shell: cpa.sh {0}
+        run: |
+          sudo pkg update
+          sudo pkg install -y openjdk8 apache-ant git curl gmake zstd bash cmake \
+            gtk3 dbus libX11 libXrandr libXinerama libXcursor libXi libXext
+
+      - name: Build and publish
+        shell: cpa.sh {0}
+        run: bash workflow/build-lwjgl3-freebsd-arm64.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: natives-freebsd-arm64
+          path: publish/
+          if-no-files-found: error
+
   # loongarch64：上游不支持。走 x86 主机上的 loong64 交叉编译（快，且能验证补丁是否成立）。
   # glfw / openal 是两个上游预编译 .so，发行版没有 loong64 交叉包，这里先只出 core + stb。
   lwjgl3-natives-loongarch64:
     name: lwjgl3 natives (linux-loongarch64, cross)
     runs-on: ubuntu-26.04
+    if: inputs.only == '' || contains(inputs.only, 'loongarch64')
     timeout-minutes: 120
     defaults:
       run:
@@ -194,8 +241,8 @@ jobs:
   # 汇总所有平台的产物，生成 publish/manifest.json（Minecraft 的 libraries 格式）
   manifest:
     name: manifest
-    needs: [lwjgl3-natives, lwjgl3-natives-loongarch64]
-    if: always() && !cancelled()
+    needs: [lwjgl3-natives, lwjgl3-natives-freebsd-arm64, lwjgl3-natives-loongarch64]
+    if: always() && !cancelled() && inputs.only == ''
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
