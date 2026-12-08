@@ -1,39 +1,63 @@
 #!/usr/bin/env bash
-# 在 FreeBSD arm64 机器/VM 里跑，工作目录需为仓库根。
-# 依赖: pkg install openjdk8 apache-ant git curl gmake zstd gtk3 dbus cmake libX11 libXrandr libXinerama libXcursor libXi libXext
+# 在 x86_64 Linux 上交叉编译 FreeBSD arm64 的 LWJGL natives（不做全系统模拟）。
+# 依赖: clang zstd jq curl ant + JDK8，其余见 CI 里的 apt 行。
 set -euo pipefail
 
 ROOT="${ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 cd "$ROOT"
 
-JOBS="$(sysctl -n hw.ncpu)"
-NATIVES="src/lwjgl3/bin/libs/native/freebsd/arm64"
+TARGET=aarch64-unknown-freebsd14.4
+SITE=https://pkg.freebsd.org/FreeBSD:14:aarch64/latest
+SYSROOT="${SYSROOT:-/tmp/fbsd-sysroot}"
+JOBS="$(nproc)"
+
+# 1. FreeBSD arm64 sysroot（base.txz 里就是全套系统头文件和库）
+if [ ! -d "$SYSROOT/usr/include" ]; then
+  curl -sL -o /tmp/base.txz https://download.freebsd.org/ftp/releases/arm64/14.4-RELEASE/base.txz
+  mkdir -p "$SYSROOT"
+  tar -xJf /tmp/base.txz -C "$SYSROOT"
+fi
+
+# 2. arm64 预编译库：LWJGL 的 libffi/glfw/openal 是 build.lwjgl.org 按平台发的，没有 freebsd-arm64
+mkdir -p /tmp/pkgs
+cd /tmp/pkgs
+[ -f packagesite.yaml ] || { curl -sL -o site.pkg "$SITE/packagesite.pkg"; zstd -dc site.pkg | tar -xf -; }
+fetch_pkg() {
+  local ver
+  ver=$(jq -r --arg n "$1" 'select(.name==$n) | .version' packagesite.yaml | head -1)
+  [ -n "$ver" ] && [ "$ver" != null ] || { echo "::error::pkg 仓库里没有 $1"; exit 1; }
+  [ -d "$1" ] && return 0
+  curl -sL -o "$1.pkg" "$SITE/All/$1-$ver.pkg"
+  mkdir -p "$1" && zstd -dc "$1.pkg" | tar -xf - -C "$1"
+  echo "fetched $1-$ver"
+}
+fetch_pkg libffi
+fetch_pkg glfw
+fetch_pkg openal-soft
+fetch_pkg mesa-libs
+
+cd "$ROOT"
+NATIVES=src/lwjgl3/bin/libs/native/freebsd/arm64
 mkdir -p "$NATIVES/org/lwjgl" "$NATIVES/org/lwjgl/glfw" "$NATIVES/org/lwjgl/openal"
+cp /tmp/pkgs/libffi/usr/local/lib/libffi.a "$NATIVES/org/lwjgl/libffi.a"
+cp -H /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 "$NATIVES/org/lwjgl/glfw/libglfw.so"
+cp -H /tmp/pkgs/openal-soft/usr/local/lib/libopenal.so.1 "$NATIVES/org/lwjgl/openal/libopenal.so"
+# opengl 模块链接时写死 -L/usr/local/lib -lGL，给链接器放一份 arm64 的 libGL
+sudo mkdir -p /usr/local/lib
+sudo cp -H /tmp/pkgs/mesa-libs/usr/local/lib/libGL.so.1 /usr/local/lib/libGL.so
 
-# LWJGL 的 libffi.a / libglfw.so / libopenal.so 是 build.lwjgl.org 上按平台预编译的，没有 freebsd-arm64。
-# libffi 用 ports 里的（版本正好是 3.8.0，与上游 vendored 的 ffi.h 一致）；自己编会在 libtool
-# 探测 `-print-multi-os-directory` 时失败（clang 不支持这个 gcc 选项）。
-cp /usr/local/lib/libffi.a "$NATIVES/org/lwjgl/libffi.a"
+# 3. clang 包装：让 LWJGL 的 build.xml（直接调 clang/clang++）走上 arm64 目标
+mkdir -p crossbin
+for cc in clang clang++; do
+  printf '#!/bin/sh\nexec /usr/bin/%s --target=%s --sysroot=%s "$@"\n' "$cc" "$TARGET" "$SYSROOT" > "crossbin/$cc"
+  chmod +x "crossbin/$cc"
+done
+export PATH="$ROOT/crossbin:$PATH"
 
-# glfw：X11 在运行时 dlopen，编译期只要头文件
-git clone --depth 1 https://github.com/LWJGL-CI/glfw.git /tmp/glfw-src
-cmake -S /tmp/glfw-src -B /tmp/glfw-build -DCMAKE_BUILD_TYPE=Release \
-  -DGLFW_BUILD_EXAMPLES=OFF -DGLFW_BUILD_TESTS=OFF -DGLFW_BUILD_DOCS=OFF \
-  -DBUILD_SHARED_LIBS=ON -DGLFW_BUILD_SHARED_LIBRARY=ON \
-  -DGLFW_BUILD_WAYLAND=OFF -DGLFW_BUILD_X11=ON
-cmake --build /tmp/glfw-build -j"$JOBS"
-cp "$(find /tmp/glfw-build -name 'libglfw.so.*' -type f | head -1)" "$NATIVES/org/lwjgl/glfw/libglfw.so"
+file /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 /tmp/pkgs/openal-soft/usr/local/lib/libopenal.so.1
 
-# openal：FreeBSD 走 OSS 后端，其余后端关掉
-git clone --depth 1 https://github.com/LWJGL-CI/openal-soft.git /tmp/openal-src
-cmake -S /tmp/openal-src -B /tmp/openal-build -DCMAKE_BUILD_TYPE=Release \
-  -DALSOFT_EXAMPLES=OFF -DALSOFT_TESTS=OFF -DALSOFT_UTILS=OFF \
-  -DALSOFT_BACKEND_SDL2=OFF -DALSOFT_BACKEND_SDL3=OFF -DALSOFT_BACKEND_WAVE=OFF \
-  -DALSOFT_BACKEND_ALSA=OFF -DALSOFT_BACKEND_PULSEAUDIO=OFF -DALSOFT_BACKEND_PIPEWIRE=OFF
-cmake --build /tmp/openal-build -j"$JOBS"
-cp "$(find /tmp/openal-build -name 'libopenal.so.*.*' -type f | head -1)" "$NATIVES/org/lwjgl/openal/libopenal.so"
-
-strip -x "$NATIVES/org/lwjgl/glfw/libglfw.so" "$NATIVES/org/lwjgl/openal/libopenal.so" || true
-
+# 4. 构建（glfw/openal 由上面预编译包提供，所以编译阶段只留 core/opengl/stb）
 LWJGL_BUILD_OFFLINE=true PLATFORM=freebsd PLATFORM_ARCH=arm64 OUT_ARCH=freebsd-arm64 EXT=so \
-  ANT_EXTRA="-Dclang.version.print=true" bash "$ROOT/workflow/build-lwjgl3.sh"
+  KEEP="egl opengl stb vulkan" \
+  ANT_EXTRA="-Dclang.version.print=true" \
+  bash "$ROOT/workflow/build-lwjgl3.sh"

@@ -74,12 +74,12 @@ jobs:
           path: publish/
           if-no-files-found: error
 
-  # FreeBSD arm64：上游只有 x86-64 原生构建，且在 FreeBSD arm64 下 libffi/glfw/openal 都要从源码编。
+  # FreeBSD arm64：不在 QEMU 里跑全系统（TCG 慢 20-50 倍），改成 x86 上交叉编译到 aarch64-unknown-freebsd。
   lwjgl3-natives-freebsd-arm64:
-    name: lwjgl3 natives (freebsd-arm64)
+    name: lwjgl3 natives (freebsd-arm64, cross)
     runs-on: ubuntu-22.04
     if: inputs.only == '' || contains(inputs.only, 'freebsd-arm64')
-    timeout-minutes: 350
+    timeout-minutes: 120
     defaults:
       run:
         shell: bash
@@ -89,23 +89,18 @@ jobs:
           submodules: recursive
           fetch-depth: 1
 
-      - name: Start FreeBSD arm64 VM
-        uses: cross-platform-actions/action@v1.4.0
+      - uses: actions/setup-java@v4
         with:
-          operating_system: freebsd
-          architecture: arm64
-          version: '14.4'
-          memory: 8G
+          distribution: temurin
+          java-version: '8'
 
-      - name: Install build dependencies
-        shell: cpa.sh {0}
+      - name: Install cross toolchain
         run: |
-          sudo pkg update
-          sudo pkg install -y openjdk8 apache-ant git curl gmake zstd bash cmake libffi \
-            gtk3 dbus libX11 libXrandr libXinerama libXcursor libXi libXext
+          sudo apt-get update
+          sudo apt-get install -y ant curl zstd jq make llvm clang lld lld-14 xz-utils
+          clang --version | head -1
 
       - name: Build and publish
-        shell: cpa.sh {0}
         run: bash workflow/build-lwjgl3-freebsd-arm64.sh
 
       - uses: actions/upload-artifact@v4
