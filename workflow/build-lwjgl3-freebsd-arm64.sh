@@ -31,7 +31,6 @@ fetch_pkg() {
   mkdir -p "$1" && zstd -dc "$1.pkg" | tar -xf - -C "$1"
   echo "fetched $1-$ver"
 }
-fetch_pkg libffi
 fetch_pkg glfw
 fetch_pkg openal-soft
 fetch_pkg libglvnd
@@ -39,7 +38,6 @@ fetch_pkg libglvnd
 cd "$ROOT"
 NATIVES=src/lwjgl3/bin/libs/native/freebsd/arm64
 mkdir -p "$NATIVES/org/lwjgl" "$NATIVES/org/lwjgl/glfw" "$NATIVES/org/lwjgl/openal"
-cp /tmp/pkgs/libffi/usr/local/lib/libffi.a "$NATIVES/org/lwjgl/libffi.a"
 cp -H /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 "$NATIVES/org/lwjgl/glfw/libglfw.so"
 cp -H /tmp/pkgs/openal-soft/usr/local/lib/libopenal.so.1 "$NATIVES/org/lwjgl/openal/libopenal.so"
 # opengl 模块链接时写死 -L/usr/local/lib -lGL，给链接器放一份 arm64 的 libGL
@@ -60,6 +58,18 @@ export PATH="$ROOT/crossbin:$PATH"
 # Linux JDK 只有 include/linux/jni_md.h，FreeBSD 构建脚本找的是 include/freebsd；
 # 两边都是 LP64 unix 的 jni_md.h，直接指过去。
 [ -e "$JAVA_HOME/include/freebsd" ] || sudo ln -s linux "$JAVA_HOME/include/freebsd"
+
+# 5. libffi 3.8.0 自己交叉编：ports 里的 libffi.a 没带 -fPIC，塞不进 .so
+if [ ! -f /tmp/libffi-out/lib/libffi.a ]; then
+  curl -sL -o /tmp/libffi.tgz https://github.com/libffi/libffi/releases/download/v3.8.0/libffi-3.8.0.tar.gz
+  tar -xzf /tmp/libffi.tgz -C /tmp
+  ( cd /tmp/libffi-3.8.0 \
+    && CC="$ROOT/crossbin/clang" CFLAGS="-O2 -fPIC" \
+       ./configure --host=aarch64-unknown-freebsd14.4 --disable-shared --enable-static \
+                   --prefix=/tmp/libffi-out \
+    && make -j"$JOBS" && make install )
+fi
+cp /tmp/libffi-out/lib/libffi.a "$NATIVES/org/lwjgl/libffi.a"
 
 file /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 /tmp/pkgs/openal-soft/usr/local/lib/libopenal.so.1
 
