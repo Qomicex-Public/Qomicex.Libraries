@@ -54,8 +54,8 @@ jobs:
           JAVA8_HOME: ${{ env.JAVA_HOME_8_X64 }}
           JAVA_JARS: '1'
           # glfw 给 MC ≤1.21.x，sdl 给 MC 26.3+（26.3 已移除 glfw）
-          KEEP: 'egl glfw sdl openal opengl stb jemalloc freetype shaderc spvc vma vulkan'
-          SHIP: 'lwjgl lwjgl-glfw lwjgl-sdl lwjgl-openal lwjgl-opengl lwjgl-stb lwjgl-jemalloc lwjgl-freetype lwjgl-shaderc lwjgl-spvc lwjgl-vma lwjgl-vulkan'
+          KEEP: 'egl glfw sdl openal opengl stb jemalloc freetype shaderc spvc vma vulkan tinyfd'
+          SHIP: 'lwjgl lwjgl-glfw lwjgl-sdl lwjgl-openal lwjgl-opengl lwjgl-stb lwjgl-jemalloc lwjgl-freetype lwjgl-shaderc lwjgl-spvc lwjgl-vma lwjgl-vulkan lwjgl-tinyfd'
         run: PLATFORM=linux PLATFORM_ARCH=x64 OUT_ARCH=linux-x64 bash workflow/build-lwjgl3.sh
 
       - uses: actions/upload-artifact@v4
@@ -99,8 +99,8 @@ jobs:
         shell: cpa.sh {0}
         # 注意：VM 里看不到 GitHub step 的 env，必须写在命令里
         run: |
-          KEEP='egl glfw sdl openal opengl stb jemalloc freetype shaderc spvc vma vulkan' \
-          SHIP='lwjgl lwjgl-glfw lwjgl-sdl lwjgl-openal lwjgl-opengl lwjgl-stb lwjgl-jemalloc lwjgl-freetype lwjgl-shaderc lwjgl-spvc lwjgl-vma lwjgl-vulkan' \
+          KEEP='egl glfw sdl openal opengl stb jemalloc freetype shaderc spvc vma vulkan tinyfd' \
+          SHIP='lwjgl lwjgl-glfw lwjgl-sdl lwjgl-openal lwjgl-opengl lwjgl-stb lwjgl-jemalloc lwjgl-freetype lwjgl-shaderc lwjgl-spvc lwjgl-vma lwjgl-vulkan lwjgl-tinyfd' \
           PLATFORM=freebsd PLATFORM_ARCH=x64 OUT_ARCH=freebsd-x64 EXT=so \
           ANT_EXTRA="-Dclang.version.print=true" \
           bash workflow/build-lwjgl3.sh
@@ -365,8 +365,8 @@ jobs:
           LWJGL_BUILD_ARCH: loongarch64
           LWJGL_BUILD_OFFLINE: 'true'
         run: |
-          KEEP="egl sdl shaderc jemalloc freetype spvc vma opengl stb vulkan" \
-          SHIP="lwjgl lwjgl-glfw lwjgl-sdl lwjgl-shaderc lwjgl-jemalloc lwjgl-freetype lwjgl-spvc lwjgl-vma lwjgl-openal lwjgl-opengl lwjgl-stb" \
+          KEEP="egl sdl shaderc jemalloc freetype spvc vma opengl stb vulkan tinyfd" \
+          SHIP="lwjgl lwjgl-glfw lwjgl-sdl lwjgl-shaderc lwjgl-jemalloc lwjgl-freetype lwjgl-spvc lwjgl-vma lwjgl-openal lwjgl-opengl lwjgl-stb lwjgl-tinyfd" \
           ANT_EXTRA="-Dgcc.libpath.opengl=$PWD/glstub" \
           PLATFORM=linux PLATFORM_ARCH=loongarch64 OUT_ARCH=linux-loongarch64 \
           bash workflow/build-lwjgl3.sh

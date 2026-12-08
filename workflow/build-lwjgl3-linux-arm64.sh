@@ -103,7 +103,7 @@ done
 # ---------- 4. 构建 ----------
 LWJGL_BUILD_ARCH=arm64 LWJGL_BUILD_OFFLINE=true \
   PLATFORM=linux PLATFORM_ARCH=arm64 OUT_ARCH="$OUT_ARCH" EXT=so \
-  KEEP="${KEEP:-egl glfw sdl shaderc jemalloc freetype spvc vma opengl stb vulkan}" \
-  SHIP="${SHIP:-lwjgl lwjgl-glfw lwjgl-sdl lwjgl-shaderc lwjgl-jemalloc lwjgl-freetype lwjgl-spvc lwjgl-vma lwjgl-openal lwjgl-opengl lwjgl-stb}" \
+  KEEP="${KEEP:-egl glfw sdl shaderc jemalloc freetype spvc vma opengl stb vulkan tinyfd}" \
+  SHIP="${SHIP:-lwjgl lwjgl-glfw lwjgl-sdl lwjgl-shaderc lwjgl-jemalloc lwjgl-freetype lwjgl-spvc lwjgl-vma lwjgl-openal lwjgl-opengl lwjgl-stb lwjgl-tinyfd}" \
   ANT_EXTRA="-Dgcc.libpath.opengl=/tmp/glstub" \
   bash "$ROOT/workflow/build-lwjgl3.sh"

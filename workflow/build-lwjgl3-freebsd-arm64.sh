@@ -116,7 +116,7 @@ file /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 /tmp/pkgs/openal-soft/usr/local/l
 # 在 Linux 主机上 ant 会检测成 platform=linux，必须显式 -Dplatform=freebsd 才走 FreeBSD 的构建脚本。
 LWJGL_BUILD_ARCH=arm64 LWJGL_BUILD_OFFLINE=true \
   PLATFORM=freebsd PLATFORM_ARCH=arm64 OUT_ARCH=freebsd-arm64 EXT=so \
-  KEEP="egl sdl shaderc jemalloc freetype spvc vma opengl stb vulkan" \
-  SHIP="lwjgl lwjgl-glfw lwjgl-sdl lwjgl-shaderc lwjgl-jemalloc lwjgl-freetype lwjgl-spvc lwjgl-vma lwjgl-openal lwjgl-opengl lwjgl-stb" \
+  KEEP="egl sdl shaderc jemalloc freetype spvc vma opengl stb vulkan tinyfd" \
+  SHIP="lwjgl lwjgl-glfw lwjgl-sdl lwjgl-shaderc lwjgl-jemalloc lwjgl-freetype lwjgl-spvc lwjgl-vma lwjgl-openal lwjgl-opengl lwjgl-stb lwjgl-tinyfd" \
   ANT_EXTRA="-Dplatform=freebsd" \
   bash "$ROOT/workflow/build-lwjgl3.sh"
