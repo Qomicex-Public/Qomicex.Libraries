@@ -2272,6 +2272,63 @@
       }
     },
     {
+      "name": "org.lwjgl:lwjgl-spvc:3.4.3:natives-android-arm32",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-spvc-natives-android-arm32/3.4.3/lwjgl-spvc-natives-android-arm32-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-spvc-natives-android-arm32/3.4.3/lwjgl-spvc-natives-android-arm32-3.4.3.jar",
+          "sha1": "e489c094c6813c80af6bc29bd515b1f24311f5a5",
+          "size": 1131892
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-spvc:3.4.3:natives-android-arm64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-spvc-natives-android-arm64/3.4.3/lwjgl-spvc-natives-android-arm64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-spvc-natives-android-arm64/3.4.3/lwjgl-spvc-natives-android-arm64-3.4.3.jar",
+          "sha1": "460a1a2d2c8ccfe09cab28cd2fd800d0b643c2ec",
+          "size": 1251422
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-spvc:3.4.3:natives-android-x64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-spvc-natives-android-x64/3.4.3/lwjgl-spvc-natives-android-x64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-spvc-natives-android-x64/3.4.3/lwjgl-spvc-natives-android-x64-3.4.3.jar",
+          "sha1": "2bf553ffb7add552ec2ac8ba7aa45165361d4a82",
+          "size": 1308662
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "android"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-spvc:3.4.3:natives-freebsd-arm64",
       "downloads": {
         "artifact": {
@@ -2742,6 +2799,25 @@
       ]
     },
     {
+      "name": "org.lwjgl:lwjgl-tinyfd:3.3.3:natives-freebsd-arm64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-tinyfd-natives-freebsd-arm64/3.3.3/lwjgl-tinyfd-natives-freebsd-arm64-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-tinyfd-natives-freebsd-arm64/3.3.3/lwjgl-tinyfd-natives-freebsd-arm64-3.3.3.jar",
+          "sha1": "e06d7e74431ffdf55b88d36c618b833730b56b9c",
+          "size": 34136
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "freebsd"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-tinyfd:3.4.3:natives-freebsd-arm64",
       "downloads": {
         "artifact": {
@@ -2749,6 +2825,25 @@
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-tinyfd-natives-freebsd-arm64/3.4.3/lwjgl-tinyfd-natives-freebsd-arm64-3.4.3.jar",
           "sha1": "398179c004301eeac4324d90910f2e7c8c0b56ed",
           "size": 34631
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "freebsd"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-tinyfd:3.3.3:natives-freebsd-x64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-tinyfd-natives-freebsd-x64/3.3.3/lwjgl-tinyfd-natives-freebsd-x64-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-tinyfd-natives-freebsd-x64/3.3.3/lwjgl-tinyfd-natives-freebsd-x64-3.3.3.jar",
+          "sha1": "170b5473dd75ec66f5cba59f35f7ddb579b9347c",
+          "size": 37813
         }
       },
       "rules": [
