@@ -269,13 +269,48 @@ jobs:
           cp -H "$SDL_SO" src/lwjgl3/bin/libs/native/linux/loongarch64/org/lwjgl/sdl/libSDL3.so
           file src/lwjgl3/bin/libs/native/linux/loongarch64/org/lwjgl/sdl/libSDL3.so
 
+      - name: Stage shaderc for loongarch64
+        run: |
+          # build.lwjgl.org 没有 loong64 的 libshaderc.so。用 Debian 的 libshaderc1，并把它的
+          # glslang / spirv-tools 依赖一起打进 jar；RPATH 设成 $ORIGIN，让它们从解压目录互相找到。
+          sudo apt-get install -y patchelf
+          BASE=https://deb.debian.org/debian
+          curl -sL "$BASE/dists/trixie/main/binary-loong64/Packages.xz" -o /tmp/P.xz
+          xz -dc /tmp/P.xz > /tmp/Packages
+
+          fetch_deb() {  # $1 = 包名
+            local file
+            file=$(awk -v p="$1" 'BEGIN{RS="";FS="\n"} $0 ~ "(^|\n)Package: "p"(\n|$)" {
+                     for (i=1;i<=NF;i++) if ($i ~ /^Filename: /) print substr($i,11) }' /tmp/Packages)
+            [ -n "$file" ] || { echo "::warning::Debian 里找不到 $1，跳过"; return 1; }
+            curl -sL "$BASE/$file" -o "/tmp/$1.deb"
+            mkdir -p "/tmp/pk_$1" && dpkg -x "/tmp/$1.deb" "/tmp/pk_$1"
+          }
+
+          fetch_deb libshaderc1 || { echo "::error::没有 libshaderc1"; exit 1; }
+          SDLDIR=src/lwjgl3/bin/libs/native/linux/loongarch64/org/lwjgl/shaderc
+          mkdir -p "$SDLDIR"
+          cp -H "$(find /tmp/pk_libshaderc1 -name 'libshaderc.so*' | head -1)" "$SDLDIR/libshaderc.so"
+
+          # 只带 shaderc 的图形相关依赖；libc/libstdc++/libgcc 留在目标系统上
+          DEPS=$(dpkg-deb -f /tmp/libshaderc1.deb Depends \
+                 | tr ',' '\n' | sed 's/(.*//; s/ //g' \
+                 | grep -E '^(libglslang|libspirv-tools|libspirv)' || true)
+          echo "deps: $DEPS"
+          for d in $DEPS; do
+            fetch_deb "$d" && find "/tmp/pk_$d" -name '*.so*' -type f -exec cp -H {} "$SDLDIR/" \; || true
+          done
+
+          patchelf --set-rpath '$ORIGIN' "$SDLDIR"/*.so || true
+          ls -l "$SDLDIR"
+
       - name: Build and publish
         env:
           LWJGL_BUILD_ARCH: loongarch64
           LWJGL_BUILD_OFFLINE: 'true'
         run: |
-          KEEP="egl sdl opengl stb vulkan" \
-          SHIP="lwjgl lwjgl-glfw lwjgl-sdl lwjgl-openal lwjgl-opengl lwjgl-stb" \
+          KEEP="egl sdl shaderc opengl stb vulkan" \
+          SHIP="lwjgl lwjgl-glfw lwjgl-sdl lwjgl-shaderc lwjgl-openal lwjgl-opengl lwjgl-stb" \
           ANT_EXTRA="-Dgcc.libpath.opengl=$PWD/glstub" \
           PLATFORM=linux PLATFORM_ARCH=loongarch64 OUT_ARCH=linux-loongarch64 \
           bash workflow/build-lwjgl3.sh

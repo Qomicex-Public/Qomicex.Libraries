@@ -109,9 +109,11 @@ if [ ! -d "$NATIVE_DIR" ]; then
 fi
 
 # natives：liblwjgl.so -> lwjgl, liblwjgl_stb.so -> lwjgl-stb, libglfw.so -> lwjgl-glfw,
-# 库文件平铺在 jar 根目录，旁边是 .sha1 / .git，与官方 natives jar 一致
+# 库文件平铺在 jar 根目录，旁边是 .sha1 / .git，与官方 natives jar 一致。
+# 按目录分组：同一目录下的额外 .so（例如 libshaderc 依赖的 libglslang）一起打进该模块的 jar，
+# 配合 patchelf 的 $ORIGIN RPATH，就能在 natives 解压目录里互相找到。
 shopt -s globstar nullglob
-found=0
+declare -A DIR_LIB=()
 while IFS= read -r so; do
   name="$(basename "$so" ".$EXT")"
   name="${name#lib}"
@@ -123,21 +125,28 @@ while IFS= read -r so; do
     spirv-cross)  lib=lwjgl-spvc ;;
     *) continue ;;
   esac
+  [ -n "${DIR_LIB[$(dirname "$so")]:-}" ] || DIR_LIB[$(dirname "$so")]="$lib"
+done < <(find "$NATIVE_DIR" -name "lib*.$EXT" -type f)
+
+found=0
+for dir in "${!DIR_LIB[@]}"; do
+  lib="${DIR_LIB[$dir]}"
   shipped "$lib" || continue
 
-  libfile="$(basename "$so")"
+  libfile="lib$(native_name_for "$lib").$EXT"
   artifact="${lib}-natives-${OUT_ARCH}"
   out="$ROOT/publish/${LIB_NAME}/${artifact}/${LIB_VERSION}"
   mkdir -p "$out"
   manifest_for "$lib" "$OUT_ARCH"
-  ( cd "$(dirname "$so")" \
+  ( cd "$dir" \
     && sha1_of "$libfile" > "$libfile.sha1" \
     && rev_for "$lib" > "$libfile.git" \
     && jar cfm "$out/${artifact}-${LIB_VERSION}.jar" "$ROOT/jar-manifest.txt" \
-         "$libfile" "$libfile.sha1" "$libfile.git" )
-  echo "published ${artifact}/${LIB_VERSION} <- ${libfile} (+.sha1 +.git)"
+         "$libfile" "$libfile.sha1" "$libfile.git" \
+         $(ls *."$EXT"* 2>/dev/null | grep -v "^${libfile}\(\.sha1\|\.git\)\?$" || true) )
+  echo "published ${artifact}/${LIB_VERSION} <- ${libfile} (+.sha1 +.git, dir=$(basename "$dir"))"
   found=$((found + 1))
-done < <(find "$NATIVE_DIR" -name "lib*.$EXT" -type f)
+done
 
 [ "$found" -gt 0 ] || { echo "::error::没找到任何 lib*.$EXT"; exit 1; }
 
