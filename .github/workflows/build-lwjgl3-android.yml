@@ -75,6 +75,6 @@ jobs:
         with:
           name: natives-android-${{ matrix.abi }}
           path: |
-            publish/lwjgl/*natives-android-${{ matrix.abi }}
+            publish/lwjgl/*/3.3.3/*.jar
             publish/manifest.json
           if-no-files-found: error
