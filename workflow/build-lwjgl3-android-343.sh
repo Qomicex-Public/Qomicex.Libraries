@@ -57,7 +57,13 @@ fi
 # jemalloc / freetype：上游没有 android 预编译版，用 NDK 编
 build_dep() {  # $1=url  $2=解压目录名  $3=configure 额外参数  $4=产出的 .so 匹配
   local url="$1" dir="$2" extra="$3" pattern="$4"
-  [ -d "/tmp/$dir" ] || { curl -sL -o "/tmp/$dir.tgz" "$url" && tar -xzf "/tmp/$dir.tgz" -C /tmp; }
+  if [ ! -d "/tmp/$dir" ]; then
+    curl -sfL -o "/tmp/$dir.arc" "$url" || { echo "::error::下载失败 $url"; exit 1; }
+    case "$url" in
+      *.tar.bz2) tar -xjf "/tmp/$dir.arc" -C /tmp ;;
+      *)         tar -xzf "/tmp/$dir.arc" -C /tmp ;;
+    esac
+  fi
   ( cd "/tmp/$dir" \
     && CC="${TOOL}clang" ./configure --host="${NDK_TARGET}" $extra \
     && make -j"$(nproc)" )
@@ -67,7 +73,7 @@ build_dep() {  # $1=url  $2=解压目录名  $3=configure 额外参数  $4=产�
   echo "$so"
 }
 
-JEM_SO="$(build_dep https://github.com/jemalloc/jemalloc/releases/download/5.3.0/jemalloc-5.3.0.tar.gz \
+JEM_SO="$(build_dep https://github.com/jemalloc/jemalloc/releases/download/5.3.0/jemalloc-5.3.0.tar.bz2 \
   jemalloc-5.3.0 "--disable-cxx" 'libjemalloc.so*')"
 mkdir -p "$NATIVES/jemalloc" && cp -H "$JEM_SO" "$NATIVES/jemalloc/libjemalloc.so"
 
