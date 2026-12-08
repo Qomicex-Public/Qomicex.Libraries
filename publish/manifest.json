@@ -191,6 +191,25 @@
       ]
     },
     {
+      "name": "org.lwjgl:lwjgl-freetype:3.3.3:natives-linux-loongarch64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-freetype-natives-linux-loongarch64/3.3.3/lwjgl-freetype-natives-linux-loongarch64-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-freetype-natives-linux-loongarch64/3.3.3/lwjgl-freetype-natives-linux-loongarch64-3.3.3.jar",
+          "sha1": "b789675f4c64d17e19cb23a6940b2f0b30b556d8",
+          "size": 958414
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "linux"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-freetype:3.4.3:natives-linux-loongarch64",
       "downloads": {
         "artifact": {
@@ -361,6 +380,25 @@
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-glfw-natives-linux-arm64/3.4.3/lwjgl-glfw-natives-linux-arm64-3.4.3.jar",
           "sha1": "941edac3d5f5c544865a8baba3f475500d674df9",
           "size": 117120
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "linux"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-glfw:3.3.3:natives-linux-loongarch64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-glfw-natives-linux-loongarch64/3.3.3/lwjgl-glfw-natives-linux-loongarch64-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-glfw-natives-linux-loongarch64/3.3.3/lwjgl-glfw-natives-linux-loongarch64-3.3.3.jar",
+          "sha1": "492db914b912b961ef65a03a9465ba39ccca2251",
+          "size": 119622
         }
       },
       "rules": [
@@ -832,6 +870,25 @@
       ]
     },
     {
+      "name": "org.lwjgl:lwjgl:3.3.3:natives-linux-loongarch64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-natives-linux-loongarch64/3.3.3/lwjgl-natives-linux-loongarch64-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-natives-linux-loongarch64/3.3.3/lwjgl-natives-linux-loongarch64-3.3.3.jar",
+          "sha1": "963a483feeb20cb35bb25a55f952b86aba945379",
+          "size": 78752
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "linux"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl:3.4.3:natives-linux-loongarch64",
       "downloads": {
         "artifact": {
@@ -1117,6 +1174,25 @@
       ]
     },
     {
+      "name": "org.lwjgl:lwjgl-openal:3.3.3:natives-linux-loongarch64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-openal-natives-linux-loongarch64/3.3.3/lwjgl-openal-natives-linux-loongarch64-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-openal-natives-linux-loongarch64/3.3.3/lwjgl-openal-natives-linux-loongarch64-3.3.3.jar",
+          "sha1": "dd19582f4e6913f788f7e21c403e8e0aa7d60f79",
+          "size": 1709878
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "linux"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-openal:3.4.3:natives-linux-loongarch64",
       "downloads": {
         "artifact": {
@@ -1287,6 +1363,25 @@
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-opengl-natives-linux-arm64/3.4.3/lwjgl-opengl-natives-linux-arm64-3.4.3.jar",
           "sha1": "8a20453e918a1b11ddf391650b68da0571f5dabc",
           "size": 80062
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "linux"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-opengl:3.3.3:natives-linux-loongarch64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-opengl-natives-linux-loongarch64/3.3.3/lwjgl-opengl-natives-linux-loongarch64-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-opengl-natives-linux-loongarch64/3.3.3/lwjgl-opengl-natives-linux-loongarch64-3.3.3.jar",
+          "sha1": "725ac2eecbd074dc070786b4cb6f0ddd98ccf4af",
+          "size": 76813
         }
       },
       "rules": [
@@ -2129,6 +2224,25 @@
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-stb-natives-linux-arm64/3.4.3/lwjgl-stb-natives-linux-arm64-3.4.3.jar",
           "sha1": "23b58501e9469647db39053fc7d2edece9f7a6c2",
           "size": 254546
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "linux"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-stb:3.3.3:natives-linux-loongarch64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-stb-natives-linux-loongarch64/3.3.3/lwjgl-stb-natives-linux-loongarch64-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-stb-natives-linux-loongarch64/3.3.3/lwjgl-stb-natives-linux-loongarch64-3.3.3.jar",
+          "sha1": "157befb849408015bb5cf14ff70096dae8448cae",
+          "size": 220700
         }
       },
       "rules": [
