@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: '只跑指定目标（linux-arm64；留空=全部）'
+        description: '只跑指定目标（linux-arm64 / loongarch64；留空=全部）'
         required: false
         default: ''
 
@@ -60,4 +60,44 @@ jobs:
         with:
           name: lwjgl333-linux-arm64
           path: publish/lwjgl/*natives-linux-arm64/3.3.3/
+          if-no-files-found: error
+  loongarch64:
+    name: 3.3.3 linux-loongarch64
+    runs-on: ubuntu-26.04
+    if: inputs.target == '' || contains(inputs.target, 'loongarch64')
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Fetch LWJGL 3.3.3 source
+        run: git clone --depth 1 --branch 3.3.3 https://github.com/LWJGL/lwjgl3 src/lwjgl3-333
+
+      - name: Install cross toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ant curl zstd make cmake dpkg patchelf git \
+            gcc-loongarch64-linux-gnu g++-loongarch64-linux-gnu \
+            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev
+          loongarch64-linux-gnu-gcc --version | head -1
+
+      - name: Build and publish
+        env:
+          LWJGL_SRC: ${{ github.workspace }}/src/lwjgl3-333
+        run: bash workflow/build-lwjgl3-333-loongarch64.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lwjgl333-linux-loongarch64
+          path: publish/lwjgl/*natives-linux-loongarch64/3.3.3/
           if-no-files-found: error
