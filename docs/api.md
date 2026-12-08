@@ -12,8 +12,10 @@
 | `GET /api/manifest.json` | 完整 manifest，Minecraft `libraries` 格式；`downloads.artifact.url` 改写为 `<本服务>/file/<path>` |
 | `GET /api/libraries?os=linux&q=lwjgl` | 过滤后的 manifest（`os` 匹配 `rules[].os.name`，`q` 是 name 子串） |
 | `GET /file/<path>` | 下载 jar；本地 `publish/<path>` 存在就直接返回，否则代理上游 |
-| `GET /api/docs` | 仓库 `docs/` 索引 `{docs:[{path,url,size}]}` |
-| `GET /docs/<path>` | 仓库 `docs/` 原文（markdown 原样返回，不渲染 HTML） |
+| `GET /api/docs` | 文档索引 `{docs:[{path,url,raw,size}]}` |
+| `GET /docs` | 文档站首页，重定向到第一篇 |
+| `GET /docs/<path>` | 渲染后的 HTML 文档页 |
+| `GET /docs/<path>?raw=1` | Markdown 原文 |
 
 数据源优先级：本地目录 → 上游（GitHub raw / tree API）→ 502/503。manifest 响应头 `x-libs-source` 标明来源。
 

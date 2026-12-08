@@ -293,7 +293,8 @@ jobs:
           fetch_pool pool/main/s/spirv-tools  'libspirv[^"]*_loong64\.deb'          "$SDLDIR"
 
           [ -e "$SDLDIR/libshaderc.so" ] || cp -H "$SDLDIR"/libshaderc.so.1* "$SDLDIR/libshaderc.so"
-          patchelf --set-rpath '$ORIGIN' "$SDLDIR"/lib*.so* || true
+          rm -f "$SDLDIR/libshaderc.so.1"     # 只是个副本，jar 里会翻倍
+          loongarch64-linux-gnu-strip --strip-unneeded "$SDLDIR/libshaderc.so" || true
           ls -l "$SDLDIR"
 
       - name: Build and publish

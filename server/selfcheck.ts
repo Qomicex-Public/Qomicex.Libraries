@@ -45,14 +45,25 @@ const docs = (await json('/api/docs')) as any
 assert.equal(docs.docs.length, 1)
 assert.equal(docs.docs[0].path, 'ports.md')
 assert.equal(docs.docs[0].url, `${origin}/docs/ports.md`)
+assert.equal(docs.docs[0].raw, `${origin}/docs/ports.md?raw=1`)
 assert.equal(docs.docs[0].size, Buffer.byteLength(md))
+
+const index = await app.request(`${origin}/docs`)
+assert.equal(index.status, 302)
+assert.equal(index.headers.get('location'), '/docs/ports.md')
 
 const doc = await app.request(`${origin}/docs/ports.md`)
 assert.equal(doc.status, 200)
-assert.equal(await doc.text(), md)
-assert.match(doc.headers.get('content-type') ?? '', /markdown/)
+assert.match(doc.headers.get('content-type') ?? '', /text\/html/)
+assert.match(await doc.text(), /<h1[^>]*>ports<\/h1>/)
+
+const raw = await app.request(`${origin}/docs/ports.md?raw=1`)
+assert.equal(raw.status, 200)
+assert.match(raw.headers.get('content-type') ?? '', /text\/markdown/)
+assert.equal(await raw.text(), md)
 
 assert.equal((await app.request(`${origin}/docs/..%2Fsecret.md`)).status, 400)
+assert.equal((await app.request(`${origin}/docs/missing.md`)).status, 404)
 assert.equal((await app.request(`${origin}/api`)).status, 200)
 
 console.log('selfcheck OK')
