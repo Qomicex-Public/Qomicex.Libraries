@@ -54,9 +54,31 @@ if [ ! -f "$NATIVES/libffi.a" ]; then
   cp "$LIBFFI_A" "$NATIVES/libffi.a"
 fi
 
+# jemalloc / freetype：上游没有 android 预编译版，用 NDK 编
+build_dep() {  # $1=url  $2=解压目录名  $3=configure 额外参数  $4=产出的 .so 匹配
+  local url="$1" dir="$2" extra="$3" pattern="$4"
+  [ -d "/tmp/$dir" ] || { curl -sL -o "/tmp/$dir.tgz" "$url" && tar -xzf "/tmp/$dir.tgz" -C /tmp; }
+  ( cd "/tmp/$dir" \
+    && CC="${TOOL}clang" ./configure --host="${NDK_TARGET}" $extra \
+    && make -j"$(nproc)" )
+  local so
+  so="$(find "/tmp/$dir" -name "$pattern" -type f | head -1)"
+  [ -n "$so" ] || { echo "::error::$dir 没产出 $pattern"; exit 1; }
+  echo "$so"
+}
+
+JEM_SO="$(build_dep https://github.com/jemalloc/jemalloc/releases/download/5.3.0/jemalloc-5.3.0.tar.gz \
+  jemalloc-5.3.0 "--disable-cxx" 'libjemalloc.so*')"
+mkdir -p "$NATIVES/jemalloc" && cp -H "$JEM_SO" "$NATIVES/jemalloc/libjemalloc.so"
+
+FT_SO="$(build_dep https://downloads.sourceforge.net/project/freetype/freetype2/2.13.2/freetype-2.13.2.tar.gz \
+  freetype-2.13.2 "--without-zlib --with-brotli=no --with-bzip2=no --with-png=no --with-harfbuzz=no --enable-static=no --enable-shared=yes" \
+  'libfreetype.so*')"
+mkdir -p "$NATIVES/freetype" && cp -H "$FT_SO" "$NATIVES/freetype/libfreetype.so"
+
 LWJGL_BUILD_ARCH="$ABI" LWJGL_BUILD_OFFLINE=true \
   PLATFORM=linux PLATFORM_ARCH="$ABI" OUT_ARCH="android-${ABI}" EXT=so \
-  KEEP="${KEEP:-stb}" \
-  SHIP="${SHIP:-lwjgl lwjgl-stb}" \
+  KEEP="${KEEP:-stb jemalloc freetype vma}" \
+  SHIP="${SHIP:-lwjgl lwjgl-stb lwjgl-jemalloc lwjgl-freetype lwjgl-vma}" \
   ANT_EXTRA="-Dgcc.prefix=${SHIM}/${NDK_TARGET}${API}-" \
   bash "$ROOT/workflow/build-lwjgl3.sh"

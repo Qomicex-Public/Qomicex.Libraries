@@ -55,5 +55,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: android-343-${{ inputs.abi }}
-          path: publish/
+          # 只传 android 的产物：仓库里 publish/ 已经有别的平台的 jar
+          path: publish/lwjgl/*natives-android-*
           if-no-files-found: error
