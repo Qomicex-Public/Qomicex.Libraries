@@ -65,8 +65,8 @@ build_dep() {  # $1=url  $2=解压目录名  $3=configure 额外参数  $4=产�
     esac
   fi
   ( cd "/tmp/$dir" \
-    && CC="${TOOL}clang" ./configure --host="${NDK_TARGET}" $extra \
-    && make -j"$(nproc)" )
+    && CC="${TOOL}clang" ./configure --host="${NDK_TARGET}" $extra >&2 \
+    && make -j"$(nproc)" >&2 )
   local so
   so="$(find "/tmp/$dir" -name "$pattern" -type f | head -1)"
   [ -n "$so" ] || { echo "::error::$dir 没产出 $pattern"; exit 1; }
