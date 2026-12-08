@@ -601,17 +601,17 @@ index 1babac9..6715c39 100644
              current = MACOSX;
 diff --git a/modules/lwjgl/core/src/main/java/org/lwjgl/system/freebsd/FreeBSDLibrary.java b/modules/lwjgl/core/src/main/java/org/lwjgl/system/freebsd/FreeBSDLibrary.java
 new file mode 100644
-index 0000000..057cb4e
+index 0000000..af39e2a
 --- /dev/null
 +++ b/modules/lwjgl/core/src/main/java/org/lwjgl/system/freebsd/FreeBSDLibrary.java
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,54 @@
 +/*
 + * Copyright LWJGL. All rights reserved.
 + * License terms: https://www.lwjgl.org/license
 + */
 +package org.lwjgl.system.freebsd;
 +
-+import org.jspecify.annotations.*;
++import javax.annotation.*;
 +import org.lwjgl.system.*;
 +
 +import java.nio.*;
@@ -642,8 +642,9 @@ index 0000000..057cb4e
 +        return handle;
 +    }
 +
++    @Nullable
 +    @Override
-+    public @Nullable String getPath() {
++    public String getPath() {
 +        return SharedLibraryUtil.getLibraryPath(address());
 +    }
 +
