@@ -56,3 +56,21 @@ done < <(find "$SRC/bin/out" "$SRC/bin/libs/native/linux/$ABI" -name 'lib*.so' -
 
 rm -f "$ROOT/jar-manifest.txt"
 [ "$found" -gt 0 ] || { echo "::error::没找到任何 lib*.so（abi=$ABI）"; exit 1; }
+
+# Java jar 与架构无关，只从 arm64 那次构建里收一份（fork 的 release 输出在 bin/RELEASE/<module>/<module>.jar）。
+# 注意：这是 Pojav 打过补丁的 3.3.3（含 LWJGLX 兼容层），不是 Maven 上的原版。
+if [ "$ABI" = "arm64" ] && [ -d "$SRC/bin/RELEASE" ]; then
+  for jar in "$SRC"/bin/RELEASE/*/*.jar; do
+    [ -e "$jar" ] || continue
+    name="$(basename "$jar" .jar)"
+    case "$name" in *-natives-*|*-sources*) continue ;; esac
+    case " lwjgl lwjgl-glfw lwjgl-opengl lwjgl-opengles lwjgl-openal lwjgl-stb lwjgl-freetype " in
+      *" $name "*) ;;
+      *) continue ;;
+    esac
+    out="$ROOT/publish/${LIB_NAME}/${name}/${VERSION}"
+    mkdir -p "$out"
+    cp "$jar" "$out/${name}-${VERSION}.jar"
+    echo "published ${name}/${VERSION} <- $(basename "$jar") (java)"
+  done
+fi
