@@ -52,7 +52,7 @@ jobs:
         env:
           LWJGL_SRC: ${{ github.workspace }}/src/lwjgl3-333
           # 3.3.3 只有 GLFW 路线，没有 sdl / vulkan / vma / shaderc
-          KEEP: 'egl glfw vulkan opengl stb freetype'
+          KEEP: 'egl glfw vulkan opengl opengles stb freetype'
           SHIP: 'lwjgl lwjgl-glfw lwjgl-opengl lwjgl-openal lwjgl-stb lwjgl-freetype'
         run: bash workflow/build-lwjgl3-linux-arm64.sh
 
@@ -93,7 +93,7 @@ jobs:
       - name: Build and publish
         env:
           LWJGL_SRC: ${{ github.workspace }}/src/lwjgl3-333
-          KEEP: 'egl glfw vulkan opengl stb freetype'
+          KEEP: 'egl glfw vulkan opengl opengles stb freetype'
           SHIP: 'lwjgl lwjgl-glfw lwjgl-opengl lwjgl-openal lwjgl-stb lwjgl-freetype'
         run: bash workflow/build-lwjgl3-freebsd-arm64.sh
 
