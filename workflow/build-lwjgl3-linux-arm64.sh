@@ -86,6 +86,7 @@ fetch_pool pool/main/o/openal-soft    "libopenal1_[^\"]*_${DEB_ARCH}\.deb"      
 [ -e "$NATIVES/spvc/libspirv-cross.so" ]  || cp -H "$NATIVES"/spvc/libspirv-cross-c-shared.so.* "$NATIVES/spvc/libspirv-cross.so"
 
 # opengl 模块链接要 -lGL：用 Debian arm64 的 libglvnd，放到链接器能找到的目录
+mkdir -p /tmp/glvnd
 fetch_pool pool/main/libg/libglvnd "libglvnd0_[^\"]*_${DEB_ARCH}\.deb" /tmp/glvnd
 GL_SO="$(find /tmp/glvnd -name 'libGL.so.1' | head -1)"
 mkdir -p /tmp/glstub
