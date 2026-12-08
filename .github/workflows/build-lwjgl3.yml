@@ -253,12 +253,28 @@ jobs:
             "$NATIVES/org/lwjgl/glfw/libglfw.so" "$NATIVES/org/lwjgl/openal/libopenal.so"
           ls -l "$NATIVES/org/lwjgl/glfw" "$NATIVES/org/lwjgl/openal"
 
+      - name: Stage SDL3 for loongarch64
+        run: |
+          # build.lwjgl.org 没有 loong64 的 libSDL3.so；Debian 的 loong64 包里有，直接抽
+          SITE=https://deb.debian.org/debian/pool/main/libs/libsdl3
+          DEB="$(curl -sL "$SITE/" | grep -o 'libsdl3-0_[^"]*_loong64.deb' | sort -u | sort -V | tail -1)"
+          [ -n "$DEB" ] || { echo "::error::Debian 上没有 loong64 的 libsdl3"; exit 1; }
+          echo "using $DEB"
+          curl -sL -o /tmp/sdl3.deb "$SITE/$DEB"
+          mkdir -p /tmp/sdl3 && dpkg -x /tmp/sdl3.deb /tmp/sdl3
+          SDL_SO="$(find /tmp/sdl3 -name 'libSDL3.so.0' -type f | head -1)"
+          [ -n "$SDL_SO" ] || { echo "::error::包里没有 libSDL3.so.0"; find /tmp/sdl3 -name 'libSDL3*'; exit 1; }
+          mkdir -p src/lwjgl3/bin/libs/native/linux/loongarch64/org/lwjgl/sdl
+          cp -H "$SDL_SO" src/lwjgl3/bin/libs/native/linux/loongarch64/org/lwjgl/sdl/libSDL3.so
+          file src/lwjgl3/bin/libs/native/linux/loongarch64/org/lwjgl/sdl/libSDL3.so
+
       - name: Build and publish
         env:
           LWJGL_BUILD_ARCH: loongarch64
           LWJGL_BUILD_OFFLINE: 'true'
         run: |
-          KEEP="egl opengl stb vulkan" \
+          KEEP="egl sdl opengl stb vulkan" \
+          SHIP="lwjgl lwjgl-glfw lwjgl-sdl lwjgl-openal lwjgl-opengl lwjgl-stb" \
           ANT_EXTRA="-Dgcc.libpath.opengl=$PWD/glstub" \
           PLATFORM=linux PLATFORM_ARCH=loongarch64 OUT_ARCH=linux-loongarch64 \
           bash workflow/build-lwjgl3.sh

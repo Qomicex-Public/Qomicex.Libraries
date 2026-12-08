@@ -34,12 +34,15 @@ fetch_pkg() {
 fetch_pkg glfw
 fetch_pkg openal-soft
 fetch_pkg libglvnd
+fetch_pkg sdl3
 
 cd "$ROOT"
 NATIVES=src/lwjgl3/bin/libs/native/freebsd/arm64
-mkdir -p "$NATIVES/org/lwjgl" "$NATIVES/org/lwjgl/glfw" "$NATIVES/org/lwjgl/openal"
+mkdir -p "$NATIVES/org/lwjgl" "$NATIVES/org/lwjgl/glfw" "$NATIVES/org/lwjgl/sdl"
+mkdir -p "$NATIVES/org/lwjgl/openal"
 cp -H /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 "$NATIVES/org/lwjgl/glfw/libglfw.so"
 cp -H /tmp/pkgs/openal-soft/usr/local/lib/libopenal.so.1 "$NATIVES/org/lwjgl/openal/libopenal.so"
+cp -H /tmp/pkgs/sdl3/usr/local/lib/libSDL3.so.0 "$NATIVES/org/lwjgl/sdl/libSDL3.so"
 # opengl 模块链接时写死 -L/usr/local/lib -lGL，给链接器放一份 arm64 的 libGL
 GL_SO="$(find /tmp/pkgs -name 'libGL.so' | head -1)"   # libglvnd 里是符号链接，别加 -type f
 [ -n "$GL_SO" ] || { echo "::error::预编译包里没有 libGL.so.1"; find /tmp/pkgs -name 'libGL*' | head; exit 1; }
@@ -82,6 +85,7 @@ file /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 /tmp/pkgs/openal-soft/usr/local/l
 # 在 Linux 主机上 ant 会检测成 platform=linux，必须显式 -Dplatform=freebsd 才走 FreeBSD 的构建脚本。
 LWJGL_BUILD_ARCH=arm64 LWJGL_BUILD_OFFLINE=true \
   PLATFORM=freebsd PLATFORM_ARCH=arm64 OUT_ARCH=freebsd-arm64 EXT=so \
-  KEEP="egl opengl stb vulkan" \
+  KEEP="egl sdl opengl stb vulkan" \
+  SHIP="lwjgl lwjgl-glfw lwjgl-sdl lwjgl-openal lwjgl-opengl lwjgl-stb" \
   ANT_EXTRA="-Dplatform=freebsd" \
   bash "$ROOT/workflow/build-lwjgl3.sh"
