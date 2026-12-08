@@ -53,6 +53,11 @@ for cc in clang clang++; do
   printf '#!/bin/sh\nexec /usr/bin/%s --target=%s --sysroot=%s -fuse-ld=lld -Wno-unused-command-line-argument "$@"\n' "$cc" "$TARGET" "$SYSROOT" > "crossbin/$cc"
   chmod +x "crossbin/$cc"
 done
+# 宿主 GNU strip 不认 aarch64 FreeBSD ELF，换 llvm-strip
+LLVM_STRIP="$(ls /usr/bin/llvm-strip* 2>/dev/null | head -1)"
+[ -n "$LLVM_STRIP" ] || { echo "::error::没有 llvm-strip"; exit 1; }
+printf '#!/bin/sh\nexec %s "$@"\n' "$LLVM_STRIP" > crossbin/strip
+chmod +x crossbin/strip
 export PATH="$ROOT/crossbin:$PATH"
 
 # Linux JDK 只有 include/linux/jni_md.h，FreeBSD 构建脚本找的是 include/freebsd；
@@ -78,5 +83,5 @@ file /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 /tmp/pkgs/openal-soft/usr/local/l
 LWJGL_BUILD_ARCH=arm64 LWJGL_BUILD_OFFLINE=true \
   PLATFORM=freebsd PLATFORM_ARCH=arm64 OUT_ARCH=freebsd-arm64 EXT=so \
   KEEP="egl opengl stb vulkan" \
-  ANT_EXTRA="-Dplatform=freebsd -Dclang.version.print=true" \
+  ANT_EXTRA="-Dplatform=freebsd" \
   bash "$ROOT/workflow/build-lwjgl3.sh"
