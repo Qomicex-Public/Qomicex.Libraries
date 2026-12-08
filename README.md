@@ -58,8 +58,9 @@ publish/lwjgl/lwjgl-opengl-natives-android-arm64/3.3.3/lwjgl-opengl-natives-andr
 | linux-loongarch64 | 3.4.3 | 11 | 交叉编译 + 补丁，上游不支持 |
 | freebsd-x64 | 3.4.3 | 11 | FreeBSD VM 内构建 |
 | freebsd-arm64 | 3.4.3 | 11 | x86 上交叉编译到 FreeBSD arm64 |
+| freebsd-x64 / arm64 | **3.3.3** | 8 | 把 3.4.3 的 FreeBSD 支持回移植（`patches/lwjgl3-333-freebsd.patch`） |
 | android-arm64 / arm32 / x64 | **3.3.3** | 13 | MC ≤1.21.x（OpenGL + GLFW + Pojav 的 LWJGLX） |
-| android-arm64 / arm32 / x64 | **3.4.3** | 8 | MC 26.3+（Vulkan + SDL） |
+| android-arm64 / arm32 / x64 | **3.4.3** | 9 | MC 26.3+（Vulkan + SDL） |
 
 版本不能混用：MC 的 version JSON 里 LWJGL 版本是写死的（≤1.21.11 → 3.3.3，26.3+ → 3.4.3），natives 必须和 Java 侧同版本。
 
@@ -88,7 +89,8 @@ PLATFORM=linux PLATFORM_ARCH=x64 OUT_ARCH=linux-x64 bash workflow/build-lwjgl3.s
 | 脚本 | 目标 |
 | --- | --- |
 | `workflow/build-lwjgl3-linux-arm64.sh` | linux-arm64（gcc 交叉） |
-| `workflow/build-lwjgl3-freebsd-arm64.sh` | freebsd-arm64（clang + FreeBSD sysroot） |
+| `workflow/build-lwjgl3-freebsd-arm64.sh` | freebsd-x64 / arm64（clang + FreeBSD sysroot） |
+| `workflow/build-lwjgl3-333-freebsd.sh` | 3.3.3 的 freebsd-x64 / arm64（同一套 sysroot + 回移植补丁） |
 | `workflow/build-lwjgl3-android-343.sh` | android 3.4.3（NDK） |
 | Android 3.3.3 | `cd src/lwjgl3-android && LWJGL_BUILD_ARCH=arm64 bash ci_build_android.bash` |
 | `workflow/manifest.sh` | 重算 `publish/manifest.json` |
@@ -99,6 +101,7 @@ PLATFORM=linux PLATFORM_ARCH=x64 OUT_ARCH=linux-x64 bash workflow/build-lwjgl3.s
 | --- | --- |
 | `build-lwjgl3.yml` | linux-x64（含 Java jar）、linux-arm64、linux-loongarch64、freebsd-x64、freebsd-arm64 + 汇总 `manifest` |
 | `build-lwjgl3-android.yml` | Pojav fork（3.3.3），ABI 矩阵 arm64 / arm32 / x64 |
+| `build-lwjgl3-333.yml` | 3.3.3 的 linux-arm64 / linux-loongarch64 / freebsd-x64+arm64 |
 | `build-lwjgl3-android-343.yml` | Android 3.4.3（SDL / Vulkan 路线，NDK） |
 | `manifest.yml` | 只重算 manifest，约 20 秒 |
 

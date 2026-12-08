@@ -49,6 +49,7 @@ Pojav 的 fork 是 **3.3.3 + GLFW + LWJGLX**，只能覆盖 MC ≤1.21.x。MC 26
 | `jemalloc` / `freetype` | NDK 编源码 |
 | `sdl` | NDK 编 SDL3 3.4.22（`cmake --target SDL3-shared`，别打 `all`，会连带 javadoc 目标） |
 | `shaderc` / `openal` | 用 Pojav 的 Android 预编译产物 |
+| `spvc` | NDK 编 SPIRV-Cross，必须 `-DSPIRV_CROSS_SHARED=ON`（默认只出静态库） |
 
 踩过的坑：
 
@@ -58,8 +59,12 @@ Pojav 的 fork 是 **3.3.3 + GLFW + LWJGLX**，只能覆盖 MC ≤1.21.x。MC 26
 - `-Werror` 下 `strtok`、零长数组等要放宽（补丁里加了 `-Wno-deprecated-declarations` 等）
 - C++ 模块（vma）要静态链 `libc++_static.a libc++abi.a`
 - 外部库都带调试信息，打包前用 `llvm-strip`（SDL3 10MB→877KB）
+- SPIRV-Cross 默认 `SPIRV_CROSS_SHARED=OFF`，只出 `libspirv-cross-c.a`；要 `-DSPIRV_CROSS_SHARED=ON` 才有 `spirv-cross-c-shared` 目标
+- 同一 workflow 并发跑不同 ABI 会互相取消，`concurrency.group` 必须带上 `inputs.abi`
 
-还缺：`spvc`（需要 Android 版 libspirv-cross）、`opengl`（Android 上要 GL4ES/桌面 GL 兼容层）；arm32 / x64 / x86 也还没跑过。
+已产出（3.4.3，arm64 / arm32 / x64）：`lwjgl` `sdl` `stb` `openal` `jemalloc` `freetype` `shaderc` `spvc` `vma`。
+
+还缺：`opengl`（Android 上要 GL4ES/桌面 GL 兼容层）；x86 没跑过。
 
 ## Android（PojavLauncher fork，3.3.3 / glfw）
 
