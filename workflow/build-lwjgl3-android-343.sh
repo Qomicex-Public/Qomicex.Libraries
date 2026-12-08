@@ -84,7 +84,7 @@ mkdir -p "$NATIVES/freetype" && cp -H "$FT_SO" "$NATIVES/freetype/libfreetype.so
 
 LWJGL_BUILD_ARCH="$ABI" LWJGL_BUILD_OFFLINE=true \
   PLATFORM=linux PLATFORM_ARCH="$ABI" OUT_ARCH="android-${ABI}" EXT=so \
-  KEEP="${KEEP:-stb jemalloc freetype vma}" \
+  KEEP="${KEEP:-stb jemalloc freetype vma vulkan}" \
   SHIP="${SHIP:-lwjgl lwjgl-stb lwjgl-jemalloc lwjgl-freetype lwjgl-vma}" \
   ANT_EXTRA="-Dgcc.prefix=${SHIM}/${NDK_TARGET}${API}-" \
   bash "$ROOT/workflow/build-lwjgl3.sh"
