@@ -25,7 +25,7 @@ cd /tmp/pkgs
 fetch_pkg() {
   local ver
   ver=$(jq -r --arg n "$1" 'select(.name==$n) | .version' packagesite.yaml | head -1)
-  [ -n "$ver" ] && [ "$ver" != null ] || { echo "::error::pkg 仓库里没有 $1"; exit 1; }
+  [ -n "$ver" ] && [ "$ver" != null ] || { echo "::warning::pkg 仓库里没有 $1"; return 1; }
   [ -d "$1" ] && return 0
   curl -sL -o "$1.pkg" "$SITE/All/$1-$ver.pkg"
   mkdir -p "$1" && zstd -dc "$1.pkg" | tar -xf - -C "$1"
@@ -35,14 +35,24 @@ fetch_pkg glfw
 fetch_pkg openal-soft
 fetch_pkg libglvnd
 fetch_pkg sdl3
+fetch_pkg shaderc
+# shaderc 在 FreeBSD 上动态依赖 glslang / spirv-tools，一起带上（RPATH 指 $ORIGIN）
+fetch_pkg glslang || true
+fetch_pkg spirv-tools || true
 
 cd "$ROOT"
 NATIVES=src/lwjgl3/bin/libs/native/freebsd/arm64
 mkdir -p "$NATIVES/org/lwjgl" "$NATIVES/org/lwjgl/glfw" "$NATIVES/org/lwjgl/sdl"
-mkdir -p "$NATIVES/org/lwjgl/openal"
+mkdir -p "$NATIVES/org/lwjgl/openal" "$NATIVES/org/lwjgl/shaderc"
 cp -H /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 "$NATIVES/org/lwjgl/glfw/libglfw.so"
 cp -H /tmp/pkgs/openal-soft/usr/local/lib/libopenal.so.1 "$NATIVES/org/lwjgl/openal/libopenal.so"
 cp -H /tmp/pkgs/sdl3/usr/local/lib/libSDL3.so.0 "$NATIVES/org/lwjgl/sdl/libSDL3.so"
+cp -H "$(find /tmp/pkgs/shaderc -name 'libshaderc.so*' | head -1)" "$NATIVES/org/lwjgl/shaderc/libshaderc.so"
+for dep in glslang spirv-tools; do
+  [ -d "/tmp/pkgs/$dep" ] || continue
+  find "/tmp/pkgs/$dep" -name 'lib*.so*' -type f -exec cp -H {} "$NATIVES/org/lwjgl/shaderc/" \;
+done
+patchelf --set-rpath '$ORIGIN' "$NATIVES"/org/lwjgl/shaderc/lib*.so* 2>/dev/null || true
 # opengl 模块链接时写死 -L/usr/local/lib -lGL，给链接器放一份 arm64 的 libGL
 GL_SO="$(find /tmp/pkgs -name 'libGL.so' | head -1)"   # libglvnd 里是符号链接，别加 -type f
 [ -n "$GL_SO" ] || { echo "::error::预编译包里没有 libGL.so.1"; find /tmp/pkgs -name 'libGL*' | head; exit 1; }
@@ -85,7 +95,7 @@ file /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 /tmp/pkgs/openal-soft/usr/local/l
 # 在 Linux 主机上 ant 会检测成 platform=linux，必须显式 -Dplatform=freebsd 才走 FreeBSD 的构建脚本。
 LWJGL_BUILD_ARCH=arm64 LWJGL_BUILD_OFFLINE=true \
   PLATFORM=freebsd PLATFORM_ARCH=arm64 OUT_ARCH=freebsd-arm64 EXT=so \
-  KEEP="egl sdl opengl stb vulkan" \
-  SHIP="lwjgl lwjgl-glfw lwjgl-sdl lwjgl-openal lwjgl-opengl lwjgl-stb" \
+  KEEP="egl sdl shaderc opengl stb vulkan" \
+  SHIP="lwjgl lwjgl-glfw lwjgl-sdl lwjgl-shaderc lwjgl-openal lwjgl-opengl lwjgl-stb" \
   ANT_EXTRA="-Dplatform=freebsd" \
   bash "$ROOT/workflow/build-lwjgl3.sh"
