@@ -16,7 +16,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # Minecraft 需要 core + 这 4 个 binding；egl/vulkan 是 glfw 模板的编译依赖，必须一起开。
 # shortcut: 手写白名单，MC 换 binding 时要同步改。
 KEEP="${KEEP:-egl glfw openal opengl stb vulkan}"
-ALL="assimp bgfx egl fmod freetype harfbuzz hwloc jawt jemalloc ktx llvm lmdb lz4 meshoptimizer mimalloc msdfgen nanovg nfd nuklear odbc opencl opengles openxr opus par renderdoc rpmalloc sdl shaderc spng spvc tinyexr tinyfd vulkan xxhash yoga zstd"
+# 从 build-bindings.xml 动态取全部 binding 名（含 <condition> 派生的 vma/remotery），
+# 手写列表漏过 vma 导致编了 C++ 模块。CLI -D 会覆盖文件里的 <condition>，所以能关掉。
+ALL="$(sed -n 's/.*name="binding\.\([a-z0-9_]*\)".*/\1/p' "$ROOT/src/lwjgl3/config/build-bindings.xml" | sort -u | tr '\n' ' ')"
 
 FLAGS=()
 for b in $ALL; do
