@@ -18,7 +18,7 @@ case "$ABI" in
   x86)   NDK_TARGET=i686-linux-android ;;
   *)     echo "::error::未知 ABI: $ABI"; exit 1 ;;
 esac
-API=21
+API=24   # bionic 的 preadv/pwritev 等要 API 24 才可见（MC 现代版本最低也是 Android 7）
 
 NDK="${ANDROID_NDK_HOME:-$(ls -d /usr/local/lib/android/sdk/ndk/* | sort -V | tail -1)}"
 [ -d "$NDK" ] || { echo "::error::找不到 NDK"; exit 1; }
