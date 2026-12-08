@@ -64,7 +64,7 @@ if [ "$ABI" = "arm64" ] && [ -d "$SRC/bin/RELEASE" ]; then
     [ -e "$jar" ] || continue
     name="$(basename "$jar" .jar)"
     case "$name" in *-natives-*|*-sources*) continue ;; esac
-    case " lwjgl lwjgl-glfw lwjgl-opengl lwjgl-opengles lwjgl-openal lwjgl-stb lwjgl-freetype " in
+    case " lwjgl lwjgl-glfw lwjgl-opengl lwjgl-opengles lwjgl-openal lwjgl-stb lwjgl-freetype lwjgl-jemalloc lwjgl-tinyfd lwjglx " in
       *" $name "*) ;;
       *) continue ;;
     esac
