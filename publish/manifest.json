@@ -153,6 +153,25 @@
       ]
     },
     {
+      "name": "org.lwjgl:lwjgl-freetype:3.4.3:natives-linux-arm64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-freetype-natives-linux-arm64/3.4.3/lwjgl-freetype-natives-linux-arm64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-freetype-natives-linux-arm64/3.4.3/lwjgl-freetype-natives-linux-arm64-3.4.3.jar",
+          "sha1": "5d9f2970a1dad07ce37f090214ce83f84f72d051",
+          "size": 875858
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "linux"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-freetype:3.4.3:natives-linux-loongarch64",
       "downloads": {
         "artifact": {
@@ -297,6 +316,25 @@
       ]
     },
     {
+      "name": "org.lwjgl:lwjgl-glfw:3.4.3:natives-linux-arm64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-glfw-natives-linux-arm64/3.4.3/lwjgl-glfw-natives-linux-arm64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-glfw-natives-linux-arm64/3.4.3/lwjgl-glfw-natives-linux-arm64-3.4.3.jar",
+          "sha1": "941edac3d5f5c544865a8baba3f475500d674df9",
+          "size": 117120
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "linux"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-glfw:3.4.3:natives-linux-loongarch64",
       "downloads": {
         "artifact": {
@@ -436,6 +474,25 @@
           "action": "allow",
           "os": {
             "name": "freebsd"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-jemalloc:3.4.3:natives-linux-arm64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-jemalloc-natives-linux-arm64/3.4.3/lwjgl-jemalloc-natives-linux-arm64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-jemalloc-natives-linux-arm64/3.4.3/lwjgl-jemalloc-natives-linux-arm64-3.4.3.jar",
+          "sha1": "02473a86c362ae301bd557c1ad4e89dcf26bde59",
+          "size": 552631
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "linux"
           }
         }
       ]
@@ -699,6 +756,25 @@
       ]
     },
     {
+      "name": "org.lwjgl:lwjgl:3.4.3:natives-linux-arm64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-natives-linux-arm64/3.4.3/lwjgl-natives-linux-arm64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-natives-linux-arm64/3.4.3/lwjgl-natives-linux-arm64-3.4.3.jar",
+          "sha1": "045d1be8825c748e21ca29fb246a14bc3c41b2d2",
+          "size": 92072
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "linux"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl:3.4.3:natives-linux-loongarch64",
       "downloads": {
         "artifact": {
@@ -946,6 +1022,25 @@
       ]
     },
     {
+      "name": "org.lwjgl:lwjgl-openal:3.4.3:natives-linux-arm64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-openal-natives-linux-arm64/3.4.3/lwjgl-openal-natives-linux-arm64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-openal-natives-linux-arm64/3.4.3/lwjgl-openal-natives-linux-arm64-3.4.3.jar",
+          "sha1": "fe7c7e5f9acb4f893d4c5c4b014847420936cf4f",
+          "size": 1605070
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "linux"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-openal:3.4.3:natives-linux-loongarch64",
       "downloads": {
         "artifact": {
@@ -1085,6 +1180,25 @@
           "action": "allow",
           "os": {
             "name": "freebsd"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-opengl:3.4.3:natives-linux-arm64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-opengl-natives-linux-arm64/3.4.3/lwjgl-opengl-natives-linux-arm64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-opengl-natives-linux-arm64/3.4.3/lwjgl-opengl-natives-linux-arm64-3.4.3.jar",
+          "sha1": "8a20453e918a1b11ddf391650b68da0571f5dabc",
+          "size": 80062
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "linux"
           }
         }
       ]
@@ -1348,6 +1462,25 @@
       ]
     },
     {
+      "name": "org.lwjgl:lwjgl-sdl:3.4.3:natives-linux-arm64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-sdl-natives-linux-arm64/3.4.3/lwjgl-sdl-natives-linux-arm64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-sdl-natives-linux-arm64/3.4.3/lwjgl-sdl-natives-linux-arm64-3.4.3.jar",
+          "sha1": "015ac116957ea11f05ca2bb7db5a010fedc25c58",
+          "size": 2639444
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "linux"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-sdl:3.4.3:natives-linux-loongarch64",
       "downloads": {
         "artifact": {
@@ -1549,6 +1682,25 @@
       ]
     },
     {
+      "name": "org.lwjgl:lwjgl-shaderc:3.4.3:natives-linux-arm64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-shaderc-natives-linux-arm64/3.4.3/lwjgl-shaderc-natives-linux-arm64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-shaderc-natives-linux-arm64/3.4.3/lwjgl-shaderc-natives-linux-arm64-3.4.3.jar",
+          "sha1": "725e04634a04f1f412d01a34dd9c571a8da33c78",
+          "size": 7443609
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "linux"
+          }
+        }
+      ]
+    },
+    {
       "name": "org.lwjgl:lwjgl-shaderc:3.4.3:natives-linux-loongarch64",
       "downloads": {
         "artifact": {
@@ -1631,6 +1783,25 @@
           "action": "allow",
           "os": {
             "name": "freebsd"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-spvc:3.4.3:natives-linux-arm64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-spvc-natives-linux-arm64/3.4.3/lwjgl-spvc-natives-linux-arm64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-spvc-natives-linux-arm64/3.4.3/lwjgl-spvc-natives-linux-arm64-3.4.3.jar",
+          "sha1": "f8447d9feb499a578229235e51f13db52b303011",
+          "size": 2298898
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "linux"
           }
         }
       ]
@@ -1832,6 +2003,25 @@
           "action": "allow",
           "os": {
             "name": "freebsd"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-stb:3.4.3:natives-linux-arm64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-stb-natives-linux-arm64/3.4.3/lwjgl-stb-natives-linux-arm64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-stb-natives-linux-arm64/3.4.3/lwjgl-stb-natives-linux-arm64-3.4.3.jar",
+          "sha1": "23b58501e9469647db39053fc7d2edece9f7a6c2",
+          "size": 254546
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "linux"
           }
         }
       ]
@@ -2090,6 +2280,25 @@
           "action": "allow",
           "os": {
             "name": "freebsd"
+          }
+        }
+      ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-vma:3.4.3:natives-linux-arm64",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-vma-natives-linux-arm64/3.4.3/lwjgl-vma-natives-linux-arm64-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-vma-natives-linux-arm64/3.4.3/lwjgl-vma-natives-linux-arm64-3.4.3.jar",
+          "sha1": "c04117d7354a4210ba26bf6e619ea79c8e9ee3f2",
+          "size": 57891
+        }
+      },
+      "rules": [
+        {
+          "action": "allow",
+          "os": {
+            "name": "linux"
           }
         }
       ]

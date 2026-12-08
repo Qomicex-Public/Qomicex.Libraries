@@ -6,7 +6,7 @@
 
 | 平台 | 现状 | 结论 |
 | --- | --- | --- |
-| Fedora (x64/arm64) | 就是 Linux | 上游 `natives-linux` / `natives-linux-arm64` 直接可用，不用自己编 |
+| linux-arm64 | 官方 arm64 产物在 Fedora arm64 等系统上起不来 | **自建**：交叉编译（gcc-aarch64-linux-gnu），已产出 11 个模块 |
 | FreeBSD x64 | 上游支持 | CI 用 FreeBSD VM 自建，已跑通（26.3 的完整模块集） |
 | FreeBSD arm64 | 只有 x86-64 构建脚本 | x86 交叉编译，4 分钟；**26.3/26.4 完整模块集**（含 sdl/shaderc/jemalloc/freetype/spvc/vma） |
 | loongarch64 (Linux) | 上游不支持 | 交叉编译 + 补丁；**26.3/26.4 完整模块集** |
@@ -121,6 +121,20 @@ ELF 校验：`OSABI=0 (SysV/Android)`、`e_machine=183 (AArch64)`。
 | `vma` | 仓库自带头文件，用交叉 g++ 编 | 同左；需给 clang 指 sysroot 里的 libc++ 头（`-isystem $SYSROOT/usr/include/c++/v1 -stdlib=libc++`） |
 
 `libfreetype` 来自发行版，会依赖 libpng/zlib/brotli 等基础库（目标系统通常都有），与 LWJGL 自己编的最小 freetype 略有差异。
+
+## linux-arm64（官方产物有问题）
+
+官方的 `natives-linux-arm64` 在 Fedora arm64 等系统上起不来，所以自己编一份（`workflow/build-lwjgl3-linux-arm64.sh`，
+job `lwjgl3-natives-linux-arm64`，在 x86 runner 上用 `gcc-aarch64-linux-gnu` 交叉编译）：
+
+| 模块 | 来源 |
+| --- | --- |
+| `core` / `opengl` / `stb` / `vma` | 交叉编 LWJGL 3.4.3 源码（libffi 3.8.0 源码编，`-fPIC`） |
+| `glfw` | 源码交叉编（LWJGL-CI fork，X11 头用宿主机的） |
+| `sdl` / `jemalloc` / `freetype` / `shaderc` / `spvc` / `openal` | Debian arm64 的 `libsdl3` / `libjemalloc2` / `libfreetype6` / `libshaderc1` / `libspirv-cross-c-shared0` / `libopenal1` |
+| `libGL`（仅链接用） | Debian arm64 的 `libglvnd0` |
+
+注意 OpenAL Soft 不能用源码编：Ubuntu 22.04 的 GCC 11 过不了它的 C++23 ranges 代码（`std::views::split`），所以用发行版包。
 
 ## shaderc（26.3+ 必需）
 
