@@ -19,7 +19,7 @@ jobs:
   lwjgl3-natives:
     name: lwjgl3 natives (${{ matrix.arch }})
     runs-on: ubuntu-22.04
-    if: inputs.only == '' || contains(inputs.only, matrix.arch)
+    if: inputs.only == '' || contains(inputs.only, 'linux-x64') || contains(inputs.only, 'freebsd-x64')
     timeout-minutes: 120
     strategy:
       fail-fast: false
