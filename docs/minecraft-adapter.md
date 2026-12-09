@@ -26,7 +26,7 @@
 
    | MC | LWJGL | Java | 模块 |
    | --- | --- | --- | --- |
-   | ≤1.12.2 | 2.9.3 → 用 lwjglx 换成 3.3.3 | 8 | 见 §六 |
+   | ≤1.12.2 | 2.9.3 → 用 lwjglx 换成 3.3.3 | 8 | 见 §七 |
    | 1.13–1.16.4 | 3.1.6 / 3.2.1 | 8 | lwjgl glfw jemalloc openal opengl stb |
    | 1.16.5–1.17.1 | 3.2.2 | 8 / 16 | + tinyfd |
    | 1.18–1.20.1 | 3.3.1 | 17 | 同上 |
@@ -106,7 +106,7 @@
 1. 读 `manifest.json`，按目标平台的 classifier 过滤出候选条目。
 2. **删**：把 version json 里所有 `org.lwjgl:*:natives-*` 里不属于目标平台的删掉。匹配规则写死 `^org\.lwjgl:`，别用 `org.lwjgl` 前缀乱删（3.3.3 的 `org.lwjgl:lwjgl` 和 2.9.3 的 `org.lwjgl.lwjgl:lwjgl` 是两套）。
 3. **加**：该 MC 版本需要的模块（见 §一 的表），只加 natives。
-4. **参数**：一般不用加，Android 需要指渲染器（见 §五）。
+4. **参数**：一般不用加，Android 需要指渲染器（见 §六）。
 5. **校验**：`sha1` 对得上；`file liblwjgl.so` 看到期望的 `ELF 64-bit … FreeBSD` / `ARM aarch64` / `x86-64`。
 
 启动器里实现"删"最省事的写法（伪代码）：
@@ -225,7 +225,7 @@ LIBGL_ALWAYS_SOFTWARE=1
 ### 前置
 
 - 启动器：Pojav 系（PojavLauncher / Zalith / FoldCraft…）或自研 core，自带 arm64 JVM。
-- 渲染器（**必需**，Android 没有桌面 GL）：GL4ES / MobileGlues / Zink / VirGL 之一，见 §6.3。
+- 渲染器（**必需**，Android 没有桌面 GL）：GL4ES / MobileGlues / Zink / VirGL 之一，见本节末尾的渲染器表。
 
 ### 删
 
@@ -258,7 +258,7 @@ org.lwjgl:lwjgl / lwjgl-freetype / lwjgl-jemalloc / lwjgl-openal / lwjgl-opengl
 org.lwjgl:lwjgl-vulkan:3.4.3                       ← 只有 Java jar，没有 natives
 ```
 
-### 6.3 渲染器与 GL 版本
+### 渲染器与 GL 版本
 
 | MC | 需要的 GL | 能用的渲染器 |
 | --- | --- | --- |
