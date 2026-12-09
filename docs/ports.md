@@ -11,7 +11,7 @@
 | FreeBSD arm64 | 只有 x86-64 构建脚本 | x86 交叉编译，4 分钟；**26.3/26.4 完整模块集**（含 sdl/shaderc/jemalloc/freetype/spvc/vma） |
 | loongarch64 (Linux) | 上游不支持 | 交叉编译 + 补丁；**26.3/26.4 完整模块集** |
 | Android | Pojav fork（3.3.3 + GLFW + LWJGLX） | 只能覆盖 **MC ≤1.21.x**；MC 26.3+ 需要 SDL3 的 Android 后端，属新移植 |
-| LWJGL2 (MC ≤1.12) | 只有 x86/x64 原生代码 | loongarch/Android 上是死路 |
+| LWJGL2 (MC ≤1.12) | 只有 x86/x64 原生代码 | 用 **lwjglx**（LWJGL2 API 跑在 LWJGL3 上）绕过，见下文 |
 
 ## FreeBSD arm64 实现
 
@@ -110,6 +110,30 @@ gh workflow run build-lwjgl3-android.yml -f abi=arm64
 产物 `publish/lwjgl/<lib>-natives-android-<abi>/3.3.3/<...>.jar`，实测 arm64 出了 core / glfw / openal / opengl / opengles / stb / freetype / shaderc / nanovg / nuklear / par / tinyfd / vma。
 
 ELF 校验：`OSABI=0 (SysV/Android)`、`e_machine=183 (AArch64)`。
+
+## LWJGL2 时代（MC ≤1.12.2）：lwjglx
+
+原版 `lwjgl-2.9.3` 的 JNI 只有 x86/x64 汇编路径，arm64/loongarch 上没法直接移植。
+绕法是 **lwjglx**（LWJGL2 API 跑在 LWJGL3 上）：`lwjgl-lwjglx-3.3.3.jar`，**纯 Java 零 natives**，224 KB / 160 个类：
+
+| 包 | 类数 | 内容 |
+| --- | --- | --- |
+| `org.lwjgl.opengl` | 43 | `Display` / `GLContext` / `PixelFormat` / `Drawable`，转给 LWJGL3 的 `GL*` + `GLFW` |
+| `org.lwjgl.util.glu` / `.vector` / `util` | 47 / 16 / 19 | LWJGL2 的 GLU（tessellation 全套）和向量/工具类，原样搬过来 |
+| `org.lwjgl.input` | 14 | `Keyboard` / `Mouse` / `Cursor` / `Controller` → GLFW |
+| 根 | 17 | `BufferUtils` / `Sys` / `MemoryUtil` / `PointerWrapper` |
+| `org.lwjgl.openal` | 4 | 只有 `EFX10` / `EFXUtil` / `OpenALException` / `Util` 辅助类 |
+
+`org.lwjgl.openal.AL / AL10 / ALC10` **不在 lwjglx 里**：LWJGL3 的 openal 保留了 LWJGL2 的类名、方法名和 `ALCdevice.device` 字段，所以 1.12.2 的声音代码直接落到 `lwjgl-openal-3.3.3.jar` 上，不用改。
+
+启动器侧替换（`≤1.12.2` 的 version json）：
+
+1. 删 `lwjgl-2.9.3.jar` + `lwjgl_util-2.9.3.jar`（`org.lwjgl.util.*` 由 lwjglx 提供）和它们的 `natives-*`
+2. 加 `lwjgl-lwjglx:3.3.3` + LWJGL3 的 `lwjgl` / `lwjgl-opengl` / `lwjgl-openal` / `lwjgl-glfw` **Java jar 3.3.3**
+3. natives 换成对应平台的 3.3.3（android / linux-arm64 / linux-loongarch64 / freebsd-x64 / freebsd-arm64 都有）
+4. 渲染器：1.12 只要 GL 2.1 级，GL4ES 够用，MobileGlues 更好
+
+局限：lwjglx 只覆盖 LWJGL2 的常用面（`ARBBufferObject` / `EXTAbgr` / `EXTTextureRectangle` 之外的 `ARB*`/`EXT*` 类没有）；mod 直接调 LWJGL2 原生扩展会踩空。没在真机上验证过。
 
 ## 交叉平台如何补齐 26.3+ 的模块
 
