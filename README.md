@@ -13,6 +13,8 @@ Qomicex 公共库集合，以及为 Minecraft 在**非官方平台**（linux-arm
 
 仓库内的 `publish/manifest.json` 是等价快照（`url` 指向 GitHub raw）。接口实现见 [`server/`](server/)，说明见 [docs/api.md](docs/api.md)。
 
+**怎么把这些库接进 Minecraft**（删哪些、加哪些、传什么 JVM 参数）：见 [docs/minecraft-adapter.md](docs/minecraft-adapter.md)。
+
 ## 上游来源
 
 | 目录 | 上游 | 引用方式 |
@@ -118,3 +120,4 @@ gh workflow run build-lwjgl3-android-343.yml -f abi=arm64
 ## 平台支持细节
 
 见 [docs/ports.md](docs/ports.md)（各平台的构建方式、踩过的坑、已知缺口）。
+接进 Minecraft 的具体做法（删/加哪些库、JVM 参数）：见 [docs/minecraft-adapter.md](docs/minecraft-adapter.md)。

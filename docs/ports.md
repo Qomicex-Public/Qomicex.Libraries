@@ -259,3 +259,7 @@ liblwjgl.so.git          产出该库的源码 revision
 
 - 从未在真正的 LoongArch 机器上跑过。GLFW/OpenAL 是 LWJGL-CI fork 的源码交叉编译版本，行为应与上游一致，但需要在真机（如 3A6000）上实测画面与声音。
 - 交叉编译的 glibc 版本取决于 `gcc-loongarch64-linux-gnu`（Ubuntu 26.04 提供），旧发行版上可能要求更高 glibc。
+
+## 接进 Minecraft
+
+删哪些库、加哪些、传什么 JVM 参数，见 [minecraft-adapter.md](minecraft-adapter.md)。
