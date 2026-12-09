@@ -36,6 +36,12 @@ This script is included in /build.xml and /config/update-dependencies.xml.
     </condition>
 
     <!-- Normalize os.arch -->
+    <condition property="build.arch.x64|x86" value="true">
+        <and>
+            <not><isset property="build.arch.arm"/></not>
+        </and>
+    </condition>
+
     <condition property="build.arch" value="arm64" unless:set="build.arch"><and>     <isset property="build.arch.arm"/>      <istrue  value="${is64Bit}"/></and></condition>
     <condition property="build.arch" value="arm32" unless:set="build.arch"><and>     <isset property="build.arch.arm"/>      <isfalse value="${is64Bit}"/></and></condition>
     <condition property="build.arch" value="x64"   unless:set="build.arch"><and><not><isset property="build.arch.arm"/></not><istrue  value="${is64Bit}"/></and></condition>
@@ -114,6 +120,9 @@ This script is included in /build.xml and /config/update-dependencies.xml.
     <condition property="platform.linux">
         <os name="Linux"/>
     </condition>
+    <condition property="platform.freebsd">
+        <os name="FreeBSD"/>
+    </condition>
     <condition property="platform.macos">
         <os name="Mac OS X"/>
     </condition>
@@ -122,6 +131,7 @@ This script is included in /build.xml and /config/update-dependencies.xml.
     </condition>
 
     <property name="platform" value="linux" if:set="platform.linux"/>
+    <property name="platform" value="freebsd" if:set="platform.freebsd"/>
     <property name="platform" value="macos" if:set="platform.macos"/>
     <property name="platform" value="windows" if:set="platform.windows"/>
 
@@ -129,6 +139,7 @@ This script is included in /build.xml and /config/update-dependencies.xml.
     <property name="platform.remote" value="${platform}"/>
 
     <property name="platform.linux.remote" value="linux"/>
+    <property name="platform.freebsd.remote" value="freebsd"/>
     <property name="platform.macos.remote" value="macosx"/>
     <property name="platform.windows.remote" value="windows"/>
 

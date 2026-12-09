@@ -46,7 +46,11 @@ misrepresented as being the original software.
 
 #ifndef __sun
 #ifndef _POSIX_C_SOURCE
+#ifdef __FreeBSD__
+#define _POSIX_C_SOURCE 199506L /* realpath() on FreeBSD needs this */
+#else
 #define _POSIX_C_SOURCE 2 /* to accept POSIX 2 in old ANSI C standards */
+#endif
 #endif
 #endif
 
