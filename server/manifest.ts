@@ -5,9 +5,12 @@ import { Hono } from 'hono'
 
 export type Library = {
   name: string
+  arch?: string
   downloads: { artifact: { path: string; url: string; sha1: string; size: number } }
   rules?: { action: 'allow'; os: { name: string } }[]
 }
+
+const NATIVE_OS = ['linux', 'windows', 'osx', 'macos', 'freebsd', 'android']
 
 type Source = 'publish' | 'upstream' | 'none'
 
@@ -117,13 +120,24 @@ async function load() {
   return pending
 }
 
+/** classifier `natives-<os>-<arch>` 里取架构；Java jar（无 classifier）返回空串。 */
+export function archFor(name: string): string {
+  const classifier = name.split(':')[3] ?? ''
+  if (!classifier.startsWith('natives-')) return ''
+  const rest = classifier.slice('natives-'.length)
+  const os = NATIVE_OS.find((o) => rest === o || rest.startsWith(o + '-'))
+  return os && rest.length > os.length ? rest.slice(os.length + 1) : ''
+}
+
 /** 把下载地址改写成本服务的代理地址，客户端不用直连 GitHub raw。 */
 export function withOrigin(libs: Library[], origin: string): Library[] {
   return libs.map((lib) => {
     const artifact = lib.downloads?.artifact
     if (!artifact?.path) return lib
+    const arch = archFor(lib.name)
     return {
       ...lib,
+      ...(arch ? { arch } : {}),
       downloads: { artifact: { ...artifact, url: `${origin}/file/${artifact.path}` } },
     }
   })
@@ -134,7 +148,7 @@ export const routes = new Hono()
 routes.get('/api', (c) =>
   c.json({
     manifest: '/api/manifest.json',
-    libraries: '/api/libraries?os=linux&q=lwjgl',
+    libraries: '/api/libraries?os=linux&arch=x64&q=lwjgl',
     download: '/file/<path>',
     docs: '/api/docs',
     openapi: '/api/openapi.json',
@@ -157,10 +171,14 @@ routes.get('/api/manifest.json', async (c) => {
 
 routes.get('/api/libraries', async (c) => {
   const { libs, source } = await load()
-  const os = c.req.query('os')
+  const os = c.req.query('os')?.toLowerCase()
+  const arch = c.req.query('arch')?.toLowerCase()
   const q = c.req.query('q')
   const items = libs.filter(
-    (lib) => (!os || lib.rules?.some((r) => r.os.name === os)) && (!q || lib.name.includes(q)),
+    (lib) =>
+      (!os || lib.rules?.some((r) => r.os.name === os)) &&
+      (!arch || archFor(lib.name).toLowerCase() === arch) &&
+      (!q || lib.name.includes(q)),
   )
   c.header('x-libs-source', source)
   c.header('cache-control', 'public, max-age=60')

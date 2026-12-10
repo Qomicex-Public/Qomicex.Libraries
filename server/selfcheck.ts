@@ -3,17 +3,21 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 import app from '../index.js'
 
 const root = await mkdtemp(join(tmpdir(), 'libs-api-'))
 process.env.PUBLISH_DIR = root
 process.env.DOCS_DIR = join(root, 'docs')
 
-const rel = 'lwjgl/lwjgl-natives-linux-loongarch64/3.5.0/lwjgl-natives-linux-loongarch64-3.5.0.jar'
 const body = 'not-a-real-jar'
-await mkdir(join(root, 'lwjgl/lwjgl-natives-linux-loongarch64/3.5.0'), { recursive: true })
-await writeFile(join(root, rel), body)
+const javaRel = 'lwjgl/lwjgl/3.5.0/lwjgl-3.5.0.jar'
+const loongRel = 'lwjgl/lwjgl-natives-linux-loongarch64/3.5.0/lwjgl-natives-linux-loongarch64-3.5.0.jar'
+const x64Rel = 'lwjgl/lwjgl-natives-linux-x64/3.5.0/lwjgl-natives-linux-x64-3.5.0.jar'
+for (const rel of [javaRel, loongRel, x64Rel]) {
+  await mkdir(dirname(join(root, rel)), { recursive: true })
+  await writeFile(join(root, rel), body)
+}
 const md = '# ports\n'
 await mkdir(join(root, 'docs'), { recursive: true })
 await writeFile(join(root, 'docs', 'ports.md'), md)
@@ -22,19 +26,30 @@ const origin = 'http://test'
 const json = async (path: string) => (await app.request(origin + path)).json()
 
 const manifest = (await json('/api/manifest.json')) as any
-assert.equal(manifest.libraries.length, 1)
-const lib = manifest.libraries[0]
-assert.equal(lib.name, 'org.lwjgl:lwjgl:3.5.0:natives-linux-loongarch64')
-assert.equal(lib.downloads.artifact.path, rel)
-assert.equal(lib.downloads.artifact.size, Buffer.byteLength(body))
-assert.equal(lib.downloads.artifact.sha1, createHash('sha1').update(body).digest('hex'))
-assert.equal(lib.downloads.artifact.url, `${origin}/file/${rel}`)
-assert.deepEqual(lib.rules, [{ action: 'allow', os: { name: 'linux' } }])
+assert.equal(manifest.libraries.length, 3)
+const byPath = (p: string) => manifest.libraries.find((l: any) => l.downloads.artifact.path === p)
+const loong = byPath(loongRel)
+const x64 = byPath(x64Rel)
+const java = byPath(javaRel)
+assert.equal(loong.name, 'org.lwjgl:lwjgl:3.5.0:natives-linux-loongarch64')
+assert.equal(loong.arch, 'loongarch64')
+assert.equal(x64.arch, 'x64')
+assert.equal(java.arch, undefined)
+assert.equal(java.rules, undefined)
+assert.equal(loong.downloads.artifact.size, Buffer.byteLength(body))
+assert.equal(loong.downloads.artifact.sha1, createHash('sha1').update(body).digest('hex'))
+assert.equal(loong.downloads.artifact.url, `${origin}/file/${loongRel}`)
+assert.deepEqual(loong.rules, [{ action: 'allow', os: { name: 'linux' } }])
 
-assert.equal(((await json('/api/libraries?os=linux&q=lwjgl')) as any).libraries.length, 1)
-assert.equal(((await json('/api/libraries?os=windows')) as any).libraries.length, 0)
+const count = async (qs: string) => ((await json(`/api/libraries${qs}`)) as any).libraries.length
+assert.equal(await count('?os=linux'), 2)
+assert.equal(await count('?os=windows'), 0)
+assert.equal(await count('?arch=loongarch64'), 1)
+assert.equal(await count('?arch=x64'), 1)
+assert.equal(await count('?arch=ARM64'), 0)
+assert.equal(await count('?os=linux&arch=x64&q=lwjgl'), 1)
 
-const dl = await app.request(`${origin}/file/${rel}`)
+const dl = await app.request(`${origin}/file/${loongRel}`)
 assert.equal(dl.status, 200)
 assert.equal(await dl.text(), body)
 assert.equal(dl.headers.get('content-type'), 'application/java-archive')

@@ -25,7 +25,7 @@ export const spec = {
         tags: ['libs'],
         summary: '完整 manifest',
         description:
-          'Minecraft `libraries` 格式。`downloads.artifact.url` 已改写为本服务的 `/file/<path>`，`x-libs-source` 响应头标明数据来自本地目录还是上游。',
+          'Minecraft `libraries` 格式。`downloads.artifact.url` 已改写为本服务的 `/file/<path>`，`x-libs-source` 响应头标明数据来自本地目录还是上游。natives 条目带 `arch` 字段（从 classifier 解析）。',
         responses: {
           200: { description: 'manifest', content: { 'application/json': {} } },
           503: { description: '本地无 jar 且上游 manifest 不可达' },
@@ -44,6 +44,12 @@ export const spec = {
             description: '按 `rules[].os.name` 过滤',
           },
           { name: 'q', in: 'query', schema: { type: 'string' }, description: '按 name 子串过滤，如 lwjgl' },
+          {
+            name: 'arch',
+            in: 'query',
+            schema: { type: 'string' },
+            description: '按 classifier 里的架构过滤，如 x64 / arm64 / arm32 / loongarch64（大小写不敏感）',
+          },
         ],
         responses: { 200: { description: 'manifest', content: { 'application/json': {} } } },
       },
