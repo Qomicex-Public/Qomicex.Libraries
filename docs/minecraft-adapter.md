@@ -10,13 +10,13 @@
 
 | 目标平台 | classifier | 删 | 加 | 额外 JVM |
 | --- | --- | --- | --- | --- |
-| FreeBSD x64 | `natives-freebsd-x64` | 所有 `natives-*`（非 freebsd） | 该版本模块的 `natives-freebsd-x64` | 无（可选 `-Dorg.lwjgl.opengl.libname=libGL.so.1`） |
+| FreeBSD x64 | `natives-freebsd-x64` | 所有 `natives-*`（非 freebsd） | 该版本模块的 `natives-freebsd-x64` **+ core 的 Java jar** | 无（可选 `-Dorg.lwjgl.opengl.libname=libGL.so.1`） |
 | FreeBSD arm64 | `natives-freebsd-arm64` | 同上 | 同上，换 arm64 | 无 |
 | LoongArch64 | `natives-linux-loongarch64` | 所有 `natives-*`（尤其 `natives-linux`） | 该版本模块的 `natives-linux-loongarch64` | 无（软渲染加 `LIBGL_ALWAYS_SOFTWARE=1`） |
 | Android arm64 | `natives-android-arm64` | 所有 `natives-*` | 该版本模块的 `natives-android-arm64` | `-Dorg.lwjgl.opengl.libname=<渲染器.so>` |
 | Android arm32 / x64 | `natives-android-arm32` / `-x64` | 同上 | 同上 | 同上 |
 
-**Java jar 不动**（MC 的 version json 里已经声明了 `org.lwjgl:*` 的 Java jar，从 Mojang CDN / Maven 下就行），**只换 natives**。只有 26.4 和 ≤1.12.2 是例外，见对应小节。
+**Java jar 一般不动**（MC 的 version json 里已经声明了 `org.lwjgl:*` 的 Java jar，从 Mojang CDN / Maven 下就行），**只换 natives**。三个例外：**FreeBSD 还要换 core 的 Java jar**（上游 3.3.3 没有 freebsd 分支）、26.4、≤1.12.2，见对应小节。
 
 ---
 
@@ -165,6 +165,14 @@ org.lwjgl:lwjgl-tinyfd:3.3.3:natives-freebsd-x64
 `26.3 / 26.4`（11 个模块）：把上面换成 3.4.3，`glfw`/`tinyfd` 换成 `sdl` `shaderc` `spvc` `vma`。
 
 arm64 机器把 `freebsd-x64` 换成 `freebsd-arm64`。
+
+**FreeBSD + 1.21.x 还要换 core 的 Java jar**（26.x 用 3.4.3，Mojang 那份本来就带 FreeBSD，不用换）：
+
+```
+org.lwjgl:lwjgl:3.3.3        ← 无 classifier，用本仓库这份
+```
+
+上游 3.3.3 的 `Platform` 里没有 `FREEBSD` 分支（会被映射成 LINUX，然后去调 `org.lwjgl.system.linux.DynamicLinkLoader` 的 JNI 符号，而 FreeBSD natives 里没有），所以这一条**必须**用我们的 jar。用启动器的同坐标替换：`org.lwjgl:lwjgl:3.3.3` → `https://…/publish/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3.jar`。其余模块的 Java jar 不用动。
 
 ### JVM
 
