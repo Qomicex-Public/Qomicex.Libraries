@@ -99,6 +99,8 @@
 
 `lwjgl-vulkan` 只有 Java jar，**没有 natives**：非 macOS 平台的 Vulkan 由系统 `libvulkan.so` 提供，和官方一致。
 
+3.3.3 的 Java jar 是**一套通吃**：`Platform` 里同时有 `WINDOWS / LINUX / MACOSX / FREEBSD` 四个分支，Android 走 `LINUX` 分支，所以同一份 `lwjgl-3.3.3.jar` 在 Android、FreeBSD、LoongArch 上都能用（FreeBSD 分支是本仓库回移植的，上游 3.3.3 没有）。3.4.3 的上游本身就带 FreeBSD。
+
 ---
 
 ## 三、通用流程（五步）
@@ -176,8 +178,7 @@ MC 自带的两条参数够用。出问题时才加：
 
 ### 坑
 
-- **3.3.3 的 FreeBSD 是本仓库回移植的**（上游 3.3.3 没有 FreeBSD 支持）。natives 已经有了，但**Java jar 还没有 FreeBSD 分支**，当前发布的 3.3.3 Java jar 是 Pojav fork 编的，`Platform.get()` 会把 FreeBSD 映射成 LINUX，最终 `org.lwjgl.system.linux.DynamicLinkLoader` 找不到 JNI 符号：
-  `UnsatisfiedLinkError: org.lwjgl.system.linux.DynamicLinkLoader.dlopen`。**这是 1.21.x on FreeBSD 当前的唯一阻塞点**（26.x 用 3.4.3，Java jar 是全的，没问题）。
+- **3.3.3 的 FreeBSD 是本仓库回移植的**（上游 3.3.3 没有 FreeBSD 支持）：natives 由 `build-lwjgl3-333-freebsd.sh` 从 `src/lwjgl3-333` + 补丁编，Java 侧的 `FREEBSD` 分支已并入发布出去的 3.3.3 Java jar（和 Android 共用同一份），所以不需要额外处理。
 - 产物按 **FreeBSD 14.4 base** 构建，13.x 可能缺符号。
 - `libglfw.so` 依赖 X11 系系统库，`ldd` 一下看缺什么（`pkg which /usr/local/lib/libX11.so.6`）。
 - 音频走 OpenAL Soft，jar 里自带 `libopenal.so`，不用装系统包。
@@ -354,7 +355,6 @@ unzip -p xxx-natives-freebsd-arm64.jar liblwjgl.so | head -c 20 | od -An -tx1
 ## 九、已知限制
 
 - **所有交叉产物都没在真机验证过**（FreeBSD / LoongArch / Android 只做了 ELF 头和架构校验）。
-- **3.3.3 的 FreeBSD 缺 Java jar**：natives 已发布，Java 侧还没编（见 §四 坑），1.21.x on FreeBSD 现在跑不起来。
 - **1.13–1.20.1 没有对应 LWJGL 版本**（3.1.6 / 3.2.x / 3.3.1），只有 3.3.3 / 3.4.3 两个版本线。
 - **26.4 的版本串是 `3.4.3-mojang`**（Mojang 自己 fork 的构建，freetype 还带 2.15.0）。推荐做法：只换 natives，Java jar 保留 Mojang 的；如果出现 JNI 不匹配再整套换成 `3.4.3`。
 - **Android 的 `opengl`** 只在 GL fallback 路径用得到；26.x 主路径是 SDL + Vulkan。

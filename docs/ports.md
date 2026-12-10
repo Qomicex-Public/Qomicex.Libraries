@@ -88,7 +88,8 @@ Pojav 的 fork 是 **3.3.3 + GLFW + LWJGLX**，只能覆盖 MC ≤1.21.x。MC 26
 
 ### 本地改动（与上游的差异）
 
-只有一处：`ci_build_android.bash` 里 `LIBFFI_VERSION` 从 `3.4.6` 提到 **`3.8.0`**（可用环境变量覆盖），和主仓库 `src/lwjgl3` 保持一致。已验证可编可链接。
+1. `ci_build_android.bash` 里 `LIBFFI_VERSION` 从 `3.4.6` 提到 **`3.8.0`**（可用环境变量覆盖），和主仓库 `src/lwjgl3` 保持一致。已验证可编可链接。
+2. **把 FreeBSD 支持并进来了**（等于 `patches/lwjgl3-333-freebsd.patch` 的 Java 侧）：`Platform` 加 `FREEBSD`、`APIUtil` 加分支、新增 `org.lwjgl.system.freebsd.FreeBSDLibrary`。因为 `ci_build_android.bash` 跳过 generator（保住 LWJGLX 函数），生成的 `org/lwjgl/system/freebsd/DynamicLinkLoader.java` 直接放在 `modules/lwjgl/core/src/generated/java/` 里。所以 Android 流水线产出的 `lwjgl-3.3.3.jar` 同时支持 Android / FreeBSD / LoongArch（FreeBSD 的 natives 仍由 `build-lwjgl3-333-freebsd.sh` 从 `src/lwjgl3-333` 编）。
 
 ### 入库时的坑
 
