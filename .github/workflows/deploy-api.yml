@@ -1,0 +1,52 @@
+name: deploy-api
+
+# 本地网络连不上 api.vercel.com（403/超时）时，从 GitHub runner 部署 API。
+# 需要仓库 secret：VERCEL_TOKEN（Vercel → Account Settings → Tokens）
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: vercel deploy --prod
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Deploy
+        env:
+          # 项目链接信息（不是机密，来自 .vercel/project.json；该目录被 gitignore）
+          VERCEL_ORG_ID: team_lqma3cLcOvlxANJbHojdsSm3
+          VERCEL_PROJECT_ID: prj_BJdRxRL9B0cqGTcNU6Y3vF4tVKf5
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::仓库 secret VERCEL_TOKEN 未配置（Settings → Secrets and variables → Actions）"
+            exit 1
+          fi
+          npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
+
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 12); do
+            if curl -fsS --max-time 10 https://libraries.qomicex.cn/api | grep -q adaptation; then break; fi
+            echo "等待线上生效… ($i)"; sleep 10
+          done
+          curl -fsS https://libraries.qomicex.cn/api
+          echo
+          curl -fsS "https://libraries.qomicex.cn/api/adaptation?os=freebsd&arch=arm64" | head -c 300
