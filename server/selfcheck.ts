@@ -14,7 +14,11 @@ const body = 'not-a-real-jar'
 const javaRel = 'lwjgl/lwjgl/3.5.0/lwjgl-3.5.0.jar'
 const loongRel = 'lwjgl/lwjgl-natives-linux-loongarch64/3.5.0/lwjgl-natives-linux-loongarch64-3.5.0.jar'
 const x64Rel = 'lwjgl/lwjgl-natives-linux-x64/3.5.0/lwjgl-natives-linux-x64-3.5.0.jar'
-for (const rel of [javaRel, loongRel, x64Rel]) {
+const freebsdRel = 'lwjgl/lwjgl-natives-freebsd-arm64/3.3.3/lwjgl-natives-freebsd-arm64-3.3.3.jar'
+const androidRel = 'lwjgl/lwjgl-natives-android-arm64/3.4.3/lwjgl-natives-android-arm64-3.4.3.jar'
+const core333Rel = 'lwjgl/lwjgl/3.3.3/lwjgl-3.3.3.jar'
+const lwjglxRel = 'lwjgl/lwjgl-lwjglx/3.3.3/lwjgl-lwjglx-3.3.3.jar'
+for (const rel of [javaRel, loongRel, x64Rel, freebsdRel, androidRel, core333Rel, lwjglxRel]) {
   await mkdir(dirname(join(root, rel)), { recursive: true })
   await writeFile(join(root, rel), body)
 }
@@ -26,7 +30,7 @@ const origin = 'http://test'
 const json = async (path: string) => (await app.request(origin + path)).json()
 
 const manifest = (await json('/api/manifest.json')) as any
-assert.equal(manifest.libraries.length, 3)
+assert.equal(manifest.libraries.length, 7)
 const byPath = (p: string) => manifest.libraries.find((l: any) => l.downloads.artifact.path === p)
 const loong = byPath(loongRel)
 const x64 = byPath(x64Rel)
@@ -39,15 +43,54 @@ assert.equal(java.rules, undefined)
 assert.equal(loong.downloads.artifact.size, Buffer.byteLength(body))
 assert.equal(loong.downloads.artifact.sha1, createHash('sha1').update(body).digest('hex'))
 assert.equal(loong.downloads.artifact.url, `${origin}/file/${loongRel}`)
-assert.deepEqual(loong.rules, [{ action: 'allow', os: { name: 'linux' } }])
+assert.deepEqual(loong.rules, [{ action: 'allow', os: { name: 'linux', arch: 'loongarch64' } }])
 
 const count = async (qs: string) => ((await json(`/api/libraries${qs}`)) as any).libraries.length
 assert.equal(await count('?os=linux'), 2)
 assert.equal(await count('?os=windows'), 0)
 assert.equal(await count('?arch=loongarch64'), 1)
 assert.equal(await count('?arch=x64'), 1)
-assert.equal(await count('?arch=ARM64'), 0)
+assert.equal(await count('?arch=ARM64'), 2) // 大小写不敏感
+assert.equal(await count('?arch=arm64'), 2)
 assert.equal(await count('?os=linux&arch=x64&q=lwjgl'), 1)
+
+// manifest 的 natives 条目在 rules[].os 里带 arch；Java jar 没有 rules
+const freebsd = byPath(freebsdRel)
+assert.deepEqual(freebsd.rules, [{ action: 'allow', os: { name: 'freebsd', arch: 'arm64' } }])
+assert.equal(freebsd.arch, 'arm64')
+assert.equal(byPath(core333Rel).rules, undefined)
+assert.equal(byPath(lwjglxRel).rules, undefined)
+
+// /api/adaptation
+const fb = (await json('/api/adaptation?os=freebsd&arch=arm64')) as any
+assert.equal(fb.platform.classifier, 'natives-freebsd-arm64')
+assert.equal(fb.versions['3.3.3'].libraries.length, 1)
+assert.equal(fb.versions['3.3.3'].libraries[0].name, 'org.lwjgl:lwjgl:3.3.3:natives-freebsd-arm64')
+assert.equal(fb.versions['3.3.3'].replace[0].name, 'org.lwjgl:lwjgl:3.3.3')
+assert.equal(fb.versions['3.3.3'].remove.classifierKeep, 'natives-freebsd-arm64')
+assert.deepEqual(fb.versions['3.3.3'].jvm, [])
+assert.equal(fb.versions['3.4.3'], undefined)
+assert.equal(fb.versions.legacy.libraries.length, 3) // 1 natives + core jar + lwjglx
+assert.ok(fb.versions.legacy.remove.coordinates.includes('org.lwjgl.lwjgl:lwjgl:2.9.3'))
+assert.ok(fb.versions.legacy.remove.pattern.startsWith('^org\\.lwjgl\\.lwjgl:'))
+
+const alias = (await json('/api/adaptation?os=freebsd&arch=aarch64')) as any
+assert.equal(alias.platform.arch, 'arm64')
+
+const android = (await json('/api/adaptation?os=android&arch=arm64&version=3.4.3')) as any
+assert.equal(android.versions['3.4.3'].libraries.length, 1)
+assert.deepEqual(android.versions['3.4.3'].jvm, ['-Dorg.lwjgl.opengl.libname=${render_library}'])
+assert.ok(android.versions['3.4.3'].env.some((e: any) => e.rules[0].renderer === 'gl4es'))
+assert.equal(android.versions.legacy, undefined)
+
+const adapt = (qs: string) => app.request(`${origin}/api/adaptation${qs}`)
+assert.equal((await adapt('?os=freebsd')).status, 400)
+assert.equal((await adapt('?os=plan9&arch=x64')).status, 400)
+assert.equal((await adapt('?os=freebsd&arch=sparc')).status, 400)
+assert.equal((await adapt('?os=freebsd&arch=arm64&version=3.2.2')).status, 400)
+const noArtifacts = await adapt('?os=windows&arch=x64')
+assert.equal(noArtifacts.status, 404)
+assert.ok(((await noArtifacts.json()) as any).available.includes('natives-freebsd-arm64'))
 
 const dl = await app.request(`${origin}/file/${loongRel}`)
 assert.equal(dl.status, 200)

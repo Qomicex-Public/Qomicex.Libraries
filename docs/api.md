@@ -10,7 +10,8 @@
 | --- | --- |
 | `GET /api` | 端点清单 |
 | `GET /api/manifest.json` | 完整 manifest，Minecraft `libraries` 格式；`downloads.artifact.url` 改写为 `<本服务>/file/<path>`，natives 条目带 `arch` |
-| `GET /api/libraries?os=linux&arch=x64&q=lwjgl` | 过滤后的 manifest（`os` 匹配 `rules[].os.name`，`arch` 匹配 classifier 架构，`q` 是 name 子串） |
+| `GET /api/libraries?os=linux&arch=x64&q=lwjgl` | 过滤后的 manifest（`os` 匹配 `rules[].os.name`，`arch` 读 `rules[].os.arch`，`q` 是 name 子串） |
+| `GET /api/adaptation?os=freebsd&arch=arm64` | 平台适配列表：`versions` 下按 `3.3.3` / `3.4.3` / `legacy` 给出要加的库、要删的库、要替换的 jar、JVM 参数 |
 | `GET /file/<path>` | 下载 jar；本地 `publish/<path>` 存在就直接返回，否则代理上游 |
 | `GET /api/docs` | 交互式 API 文档（Swagger UI，自托管静态资源） |
 | `GET /api/openapi.json` | OpenAPI 3 描述 |
@@ -20,6 +21,48 @@
 | `GET /docs/<path>?raw=1` | Markdown 原文 |
 
 数据源优先级：本地目录 → 上游（GitHub raw / tree API）→ 502/503。manifest 响应头 `x-libs-source` 标明来源。
+
+## 平台适配（/api/adaptation）
+
+`os` + `arch` 必填，`arch` 接受别名（`x86_64` / `amd64` → `x64`，`aarch64` / `arm64-v8a` → `arm64`，`armeabi-v7a` / `armv7l` → `arm32`，`loong64` → `loongarch64`）。可选 `version=3.3.3|3.4.3|legacy` 只取一条线。
+
+```json
+{
+  "platform": { "os": "freebsd", "arch": "arm64", "classifier": "natives-freebsd-arm64" },
+  "versions": {
+    "3.3.3": {
+      "libraries": [ /* 直接 append 进 version json 的 libraries */ ],
+      "replace":   [ /* 同坐标替换：org.lwjgl:lwjgl:3.3.3（FreeBSD 必须换） */ ],
+      "remove":    { "group": "org.lwjgl", "classifierKeep": "natives-freebsd-arm64" },
+      "jvm": [], "env": []
+    },
+    "3.4.3": { "libraries": ["…"], "replace": [], "remove": { "…": "同上" }, "jvm": [], "env": [] },
+    "legacy": {
+      "libraries": [ /* 3.3.3 natives + lwjglx + lwjgl/opengl/openal/glfw 的 Java jar */ ],
+      "replace": [],
+      "remove": {
+        "group": "org.lwjgl",
+        "classifierKeep": "natives-freebsd-arm64",
+        "coordinates": ["org.lwjgl.lwjgl:lwjgl:2.9.3", "org.lwjgl.lwjgl:lwjgl_util:2.9.3", "org.lwjgl.lwjgl:lwjgl-platform:2.9.3"],
+        "pattern": "^org\\.lwjgl\\.lwjgl:.*:2\\.9\\.3(:natives-.*)?$"
+      },
+      "jvm": [], "env": []
+    }
+  }
+}
+```
+
+字段语义：
+
+| 字段 | 启动器怎么做 |
+| --- | --- |
+| `libraries` | 原样 append 进 version json 的 `libraries`（url 已改写为 `/file/<path>`） |
+| `remove` | 删掉同 `group` 下带 classifier、且 classifier ≠ `classifierKeep` 的条目；`legacy` 另外按 `coordinates` / `pattern` 删 LWJGL2 |
+| `replace` | 同坐标覆盖（坐标相同、URL 指向本服务的条目） |
+| `jvm` | 追加 JVM 参数；`${render_library}` 由启动器按当前渲染器替换 |
+| `env` | 带 `rules` 的环境变量组，按 `renderer`（`gl4es` / `zink`）挑一组 |
+
+`os` + `arch` 组合没有产物时返回 404 + `available`（实际存在的 classifier 列表）；参数缺失/未知返回 400 + `supported`。
 
 ## 环境变量
 

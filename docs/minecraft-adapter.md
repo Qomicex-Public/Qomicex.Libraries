@@ -68,8 +68,11 @@
 | 入口 | 用途 |
 | --- | --- |
 | `https://libraries.qomicex.cn/api/manifest.json` | 全量清单，Minecraft `libraries` 格式（name / path / url / sha1 / size / rules） |
-| `https://libraries.qomicex.cn/api/libraries?os=freebsd&q=freebsd-arm64` | 过滤后的清单（`os` 匹配 `rules[].os.name`，`q` 匹配 name 子串，没有 arch 参数，用 `q` 筛） |
+| `https://libraries.qomicex.cn/api/libraries?os=freebsd&arch=arm64` | 过滤后的清单（`os` 匹配 `rules[].os.name`，`arch` 读 `rules[].os.arch`） |
+| `https://libraries.qomicex.cn/api/adaptation?os=freebsd&arch=arm64` | **平台适配列表**：要加的库、要删的库、要替换的 Java jar、JVM 参数，按 `3.3.3` / `3.4.3` / `legacy` 分好 |
 | `https://libraries.qomicex.cn/file/<path>` | 直链下载 jar |
+
+`rules[].os` 里带 `arch`（`x64` / `arm64` / `arm32` / `loongarch64`），Java jar 没有 `rules`（不分架构、通用）。严格比较 `os.arch` 的第三方启动器需要把这个值映射成自己的写法（如 `x86_64` / `aarch64`）。
 
 单条长度示例（启动器可以直接把这段塞进 `libraries`）：
 
@@ -84,7 +87,7 @@
       "size": 61769
     }
   },
-  "rules": [{ "action": "allow", "os": { "name": "freebsd" } }]
+  "rules": [{ "action": "allow", "os": { "name": "freebsd", "arch": "arm64" } }]
 }
 ```
 

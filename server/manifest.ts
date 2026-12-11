@@ -7,7 +7,7 @@ export type Library = {
   name: string
   arch?: string
   downloads: { artifact: { path: string; url: string; sha1: string; size: number } }
-  rules?: { action: 'allow'; os: { name: string } }[]
+  rules?: { action: 'allow'; os: { name: string; arch?: string } }[]
 }
 
 const NATIVE_OS = ['linux', 'windows', 'osx', 'macos', 'freebsd', 'android']
@@ -30,7 +30,7 @@ export const upstreamBase = () => (process.env.UPSTREAM_BASE ?? `${repoRaw()}/pu
 export const publishDir = () => process.env.PUBLISH_DIR ?? join(process.cwd(), 'publish')
 
 // 与 workflow/manifest.sh 的 GROUP / os_for 保持一致
-const group = () => process.env.LIB_GROUP ?? 'org.lwjgl'
+export const group = () => process.env.LIB_GROUP ?? 'org.lwjgl'
 
 function osFor(classifier: string): string {
   if (classifier.includes('-windows')) return 'windows'
@@ -39,6 +39,13 @@ function osFor(classifier: string): string {
   if (classifier.includes('-android')) return 'android'
   if (classifier.includes('-linux')) return 'linux'
   return ''
+}
+
+function archForClassifier(classifier: string): string {
+  if (!classifier.startsWith('natives-')) return ''
+  const rest = classifier.slice('natives-'.length)
+  const os = NATIVE_OS.find((o) => rest === o || rest.startsWith(o + '-'))
+  return os && rest.length > os.length ? rest.slice(os.length + 1) : ''
 }
 
 async function walkJars(dir: string): Promise<string[]> {
@@ -68,6 +75,7 @@ export async function scanManifest(dir = publishDir()): Promise<Library[]> {
       classifier = 'natives-' + artifact.slice(artifact.lastIndexOf('-natives-') + '-natives-'.length)
     }
     const os = osFor(classifier)
+    const arch = archForClassifier(classifier)
     const data = await readFile(file)
 
     libs.push({
@@ -80,7 +88,9 @@ export async function scanManifest(dir = publishDir()): Promise<Library[]> {
           size: data.length,
         },
       },
-      ...(os ? { rules: [{ action: 'allow' as const, os: { name: os } }] } : {}),
+      ...(os
+        ? { rules: [{ action: 'allow' as const, os: { name: os, ...(arch ? { arch } : {}) } }] }
+        : {}),
     })
   }
   return libs
@@ -101,7 +111,7 @@ async function fetchUpstream(): Promise<Library[] | null> {
 let cache: { at: number; libs: Library[]; source: Source } | null = null
 let pending: Promise<{ at: number; libs: Library[]; source: Source }> | null = null
 
-async function load() {
+export async function load() {
   if (cache && Date.now() - cache.at < TTL) return cache
   if (!pending) {
     pending = (async () => {
@@ -120,13 +130,13 @@ async function load() {
   return pending
 }
 
-/** classifier `natives-<os>-<arch>` 里取架构；Java jar（无 classifier）返回空串。 */
-export function archFor(name: string): string {
-  const classifier = name.split(':')[3] ?? ''
-  if (!classifier.startsWith('natives-')) return ''
-  const rest = classifier.slice('natives-'.length)
-  const os = NATIVE_OS.find((o) => rest === o || rest.startsWith(o + '-'))
-  return os && rest.length > os.length ? rest.slice(os.length + 1) : ''
+/** classifier `natives-<os>-<arch>` 里取架构；优先读 `rules[].os.arch`。Java jar（无 classifier）返回空串。 */
+export function archFor(lib: Library | string): string {
+  const ruleArch = typeof lib === 'string' ? undefined : lib.rules?.find((r) => r.os?.arch)?.os.arch
+  if (ruleArch) return ruleArch
+
+  const name = typeof lib === 'string' ? lib : lib.name
+  return archForClassifier(name.split(':')[3] ?? '')
 }
 
 /** 把下载地址改写成本服务的代理地址，客户端不用直连 GitHub raw。 */
@@ -134,7 +144,7 @@ export function withOrigin(libs: Library[], origin: string): Library[] {
   return libs.map((lib) => {
     const artifact = lib.downloads?.artifact
     if (!artifact?.path) return lib
-    const arch = archFor(lib.name)
+    const arch = archFor(lib)
     return {
       ...lib,
       ...(arch ? { arch } : {}),
@@ -149,6 +159,7 @@ routes.get('/api', (c) =>
   c.json({
     manifest: '/api/manifest.json',
     libraries: '/api/libraries?os=linux&arch=x64&q=lwjgl',
+    adaptation: '/api/adaptation?os=freebsd&arch=arm64',
     download: '/file/<path>',
     docs: '/api/docs',
     openapi: '/api/openapi.json',
@@ -177,7 +188,7 @@ routes.get('/api/libraries', async (c) => {
   const items = libs.filter(
     (lib) =>
       (!os || lib.rules?.some((r) => r.os.name === os)) &&
-      (!arch || archFor(lib.name).toLowerCase() === arch) &&
+      (!arch || archFor(lib).toLowerCase() === arch) &&
       (!q || lib.name.includes(q)),
   )
   c.header('x-libs-source', source)

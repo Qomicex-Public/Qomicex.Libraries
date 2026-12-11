@@ -19,6 +19,15 @@ os_for() {  # $1 = classifier（natives-linux-loongarch64 之类）
   esac
 }
 
+arch_for() {  # $1 = classifier，只对本仓库自建的三个 os 细分架构
+  case "$1" in
+    natives-linux-*)    echo "${1#natives-linux-}" ;;
+    natives-freebsd-*)  echo "${1#natives-freebsd-}" ;;
+    natives-android-*)  echo "${1#natives-android-}" ;;
+    *)                  echo "" ;;
+  esac
+}
+
 entries='[]'
 while IFS= read -r f; do
   rel="${f#"$PUB"/}"
@@ -34,6 +43,7 @@ while IFS= read -r f; do
   name="$GROUP:$base:$version"
   [ -z "$classifier" ] || name="$name:$classifier"
   os="$(os_for "$classifier")"
+  arch="$(arch_for "$classifier")"
   entry=$(jq -n \
     --arg name "$name" \
     --arg path "$rel" \
@@ -41,9 +51,12 @@ while IFS= read -r f; do
     --arg sha1 "$(sha1sum "$f" | cut -d' ' -f1)" \
     --argjson size "$(wc -c < "$f")" \
     --arg os "$os" \
+    --arg arch "$arch" \
     '{name: $name,
       downloads: {artifact: {path: $path, url: $url, sha1: $sha1, size: $size}}}
-      + (if $os == "" then {} else {rules: [{action: "allow", os: {name: $os}}]} end)')
+      + (if $os == "" then {}
+         else {rules: [{action: "allow", os: ({name: $os} + (if $arch == "" then {} else {arch: $arch} end))}]}
+         end)')
   entries=$(jq --argjson e "$entry" '. + [$e]' <<<"$entries")
 done < <(find "$PUB" -name '*.jar' -type f | sort)
 
