@@ -124,6 +124,40 @@
           "size": 6312128
         }
       ]
+    },
+    {
+      "java": 25,
+      "version": "25.0.5.1",
+      "tag": "runtime-25.0.5.1",
+      "parts": [
+        {
+          "name": "universal",
+          "file": "jre25-universal.tar.xz",
+          "sha1": "df246af318cd420cd666441da37ce7890ea04fce",
+          "size": 32913776
+        },
+        {
+          "name": "bin",
+          "abi": "arm32",
+          "file": "jre25-bin-arm32.tar.xz",
+          "sha1": "22bf20147499340adb4e6db9afcf2c009813c977",
+          "size": 4216848
+        },
+        {
+          "name": "bin",
+          "abi": "arm64",
+          "file": "jre25-bin-arm64.tar.xz",
+          "sha1": "d69fde3b9dc4047adb07affb599dc1d3002d4631",
+          "size": 5449904
+        },
+        {
+          "name": "bin",
+          "abi": "x64",
+          "file": "jre25-bin-x64.tar.xz",
+          "sha1": "fe6b70ad29195ef762842b8db4bfb813a6b43ff3",
+          "size": 6497880
+        }
+      ]
     }
   ]
 }
