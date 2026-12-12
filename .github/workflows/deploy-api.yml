@@ -50,3 +50,9 @@ jobs:
           curl -fsS https://libraries.qomicex.cn/api
           echo
           curl -fsS "https://libraries.qomicex.cn/api/adaptation?os=freebsd&arch=arm64" | head -c 300
+          echo
+          curl -fsS "https://libraries.qomicex.cn/api/runtime?java=21&arch=arm64" | head -c 300
+          echo
+          # 走本服务代理下 1KB，确认 Range 透传 + 转发可用
+          curl -fsS -r 0-1023 -o /dev/null -w "runtime proxy: HTTP %{http_code}, %{size_download} bytes\n" \
+            "https://libraries.qomicex.cn/runtime/jre21-bin-arm64.tar.xz"
