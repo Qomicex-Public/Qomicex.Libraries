@@ -1,5 +1,47 @@
 {
   "source": "https://github.com/FCL-Team/Android-OpenJDK-Build",
   "license": "GPL-2.0-only WITH Classpath-exception-2.0",
-  "runtimes": []
+  "runtimes": [
+    {
+      "java": 21,
+      "version": "21.0.13.1",
+      "tag": "runtime-21.0.13.1",
+      "parts": [
+        {
+          "name": "universal",
+          "file": "jre21-universal.tar.xz",
+          "sha1": "149b748a0aad15f3904779a829dcaede9110529f",
+          "size": 19122240
+        },
+        {
+          "name": "bin",
+          "abi": "arm32",
+          "file": "jre21-bin-arm32.tar.xz",
+          "sha1": "d7b15a9313975552dc0b034ff6245a9c10edd0f8",
+          "size": 5668244
+        },
+        {
+          "name": "bin",
+          "abi": "arm64",
+          "file": "jre21-bin-arm64.tar.xz",
+          "sha1": "efe98bb6652ec0fb741eccb1fd29f6cc14d5c433",
+          "size": 4804640
+        },
+        {
+          "name": "bin",
+          "abi": "x86",
+          "file": "jre21-bin-x86.tar.xz",
+          "sha1": "d73911a9a98bff304b635a93df53fc78bc2e70c7",
+          "size": 5011304
+        },
+        {
+          "name": "bin",
+          "abi": "x64",
+          "file": "jre21-bin-x64.tar.xz",
+          "sha1": "9b9e9fe7f17063e34123f265d9df770786bd5843",
+          "size": 6312128
+        }
+      ]
+    }
+  ]
 }
