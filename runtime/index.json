@@ -3,6 +3,47 @@
   "license": "GPL-2.0-only WITH Classpath-exception-2.0",
   "runtimes": [
     {
+      "java": 8,
+      "version": "1.8.0_482",
+      "tag": "runtime-1.8.0_482",
+      "parts": [
+        {
+          "name": "universal",
+          "file": "jre8-universal.tar.xz",
+          "sha1": "97cc7e2b0dad299e73b01768bb252f7555ff4d4a",
+          "size": 9561448
+        },
+        {
+          "name": "bin",
+          "abi": "arm32",
+          "file": "jre8-bin-arm32.tar.xz",
+          "sha1": "20881ff394dbeedd374e09a614f3cd8ad66d6f11",
+          "size": 3386520
+        },
+        {
+          "name": "bin",
+          "abi": "arm64",
+          "file": "jre8-bin-arm64.tar.xz",
+          "sha1": "cfb6e6b1b7293c3b332acf208f1c640d0fef5005",
+          "size": 4385620
+        },
+        {
+          "name": "bin",
+          "abi": "x86",
+          "file": "jre8-bin-x86.tar.xz",
+          "sha1": "0cfc08ef8c8126c19439b0144a2e186ccaa24312",
+          "size": 3912904
+        },
+        {
+          "name": "bin",
+          "abi": "x64",
+          "file": "jre8-bin-x64.tar.xz",
+          "sha1": "bed61ae9de09c829deed6913cb1936321bbd6125",
+          "size": 5522984
+        }
+      ]
+    },
+    {
       "java": 21,
       "version": "21.0.13.1",
       "tag": "runtime-21.0.13.1",
