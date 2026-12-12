@@ -82,4 +82,12 @@ jobs:
         run: |
           node scripts/runtime-index.mjs runtime-assets "$JAVA_MAJOR" "$JDK_VERSION" "$TAG"
           git -c user.name=github-actions -c user.email=actions@github.com \
-            commit -am "runtime: jre${JAVA_MAJOR} ${JDK_VERSION}" && git push
+            commit -am "runtime: jre${JAVA_MAJOR} ${JDK_VERSION}"
+          # 多个 JDK 并行发布会同时改 index.json，push 冲突就 rebase 重试
+          for i in 1 2 3 4 5; do
+            if git pull --rebase --autostash -q origin main && git push -q origin main; then
+              echo "index.json 已推送（第 $i 次）"; exit 0
+            fi
+            echo "push 冲突，重试 $i"; sleep 5
+          done
+          echo "::error::runtime/index.json 推送失败"; exit 1
