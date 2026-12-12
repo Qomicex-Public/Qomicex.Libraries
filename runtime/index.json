@@ -44,6 +44,47 @@
       ]
     },
     {
+      "java": 17,
+      "version": "17.0.21.1",
+      "tag": "runtime-17.0.21.1",
+      "parts": [
+        {
+          "name": "universal",
+          "file": "jre17-universal.tar.xz",
+          "sha1": "48805b69f864948d5f93647d668e80ff7e5ec9c0",
+          "size": 17155612
+        },
+        {
+          "name": "bin",
+          "abi": "arm32",
+          "file": "jre17-bin-arm32.tar.xz",
+          "sha1": "ea6542ab59a1002a204fa739d0513e9322f5f386",
+          "size": 4058676
+        },
+        {
+          "name": "bin",
+          "abi": "arm64",
+          "file": "jre17-bin-arm64.tar.xz",
+          "sha1": "23b80eead8663398f41b315ade5c51dbc7049d08",
+          "size": 4580344
+        },
+        {
+          "name": "bin",
+          "abi": "x86",
+          "file": "jre17-bin-x86.tar.xz",
+          "sha1": "21dd93880ba9bc000922158677eb31fc0c8b6bf4",
+          "size": 4851276
+        },
+        {
+          "name": "bin",
+          "abi": "x64",
+          "file": "jre17-bin-x64.tar.xz",
+          "sha1": "9eef4eff2ac2aaa651dff922f32865e476db693b",
+          "size": 5960876
+        }
+      ]
+    },
+    {
       "java": 21,
       "version": "21.0.13.1",
       "tag": "runtime-21.0.13.1",
