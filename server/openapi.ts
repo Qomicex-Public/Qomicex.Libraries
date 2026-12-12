@@ -83,6 +83,49 @@ export const spec = {
         },
       },
     },
+    '/api/runtime': {
+      get: {
+        tags: ['libs'],
+        summary: 'Android JRE 下载描述',
+        description:
+          '只对 Android 提供（桌面平台用系统 JDK，返回 404）。返回 `universal`（架构无关）+ `bin-<abi>`（原生库）两部分，必须解到同一个目录才是完整 JRE；`sha1` 用于校验，下载走本服务的 `/runtime/<file>`。二进制托管在本仓库 Release，来源为 `FCL-Team/Android-OpenJDK-Build` 的构建（GPLv2+CE，`legal/` 在 universal 里）。',
+        parameters: [
+          { name: 'os', in: 'query', schema: { type: 'string', enum: ['android'] }, description: '默认 android' },
+          {
+            name: 'java',
+            in: 'query',
+            schema: { type: 'integer' },
+            description: 'JDK 大版本（8 / 17 / 21 / 25）；省略则返回可用列表',
+          },
+          {
+            name: 'arch',
+            in: 'query',
+            schema: { type: 'string' },
+            description: 'arm64 / arm32 / x86 / x64；接受别名 aarch64、arm64-v8a、armeabi-v7a、x86_64',
+          },
+        ],
+        responses: {
+          200: { description: '可用列表或单条下载描述', content: { 'application/json': {} } },
+          400: { description: 'arch / java 参数非法' },
+          404: { description: '该 os / java / arch 没有产物，`available` 列出可用的' },
+        },
+      },
+    },
+    '/runtime/{file}': {
+      get: {
+        tags: ['libs'],
+        summary: '下载 Android JRE 分片',
+        description: '转发本仓库 Release 资产，支持 Range。文件必须出现在 `runtime/index.json` 里。',
+        parameters: [
+          { name: 'file', in: 'path', required: true, schema: { type: 'string' }, description: '如 jre21-bin-arm64.tar.xz' },
+        ],
+        responses: {
+          200: { description: '二进制流', content: { 'application/octet-stream': {} } },
+          404: { description: '索引里没有这个文件' },
+          502: { description: '上游 Release 不可达' },
+        },
+      },
+    },
     '/file/{path}': {
       get: {
         tags: ['libs'],

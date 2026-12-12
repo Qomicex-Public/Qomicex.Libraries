@@ -237,6 +237,7 @@ LIBGL_ALWAYS_SOFTWARE=1
 ### 前置
 
 - 启动器：Pojav 系（PojavLauncher / Zalith / FoldCraft…）或自研 core，自带 arm64 JVM。
+- **JRE**：我们不负责分发 Windows/macOS/Linux 的 JDK（用系统装好的），Android 的 JRE 走 `GET /api/runtime?os=android&arch=<abi>&java=<8|17|21|25>`，拿 `universal` + `bin-<abi>` 两个分片解到同一目录即可（镜像在仓库 Release，带 sha1）。
 - 渲染器（**必需**，Android 没有桌面 GL）：GL4ES / MobileGlues / Zink / VirGL 之一，见本节末尾的渲染器表。
 
 ### 删

@@ -160,6 +160,7 @@ routes.get('/api', (c) =>
     manifest: '/api/manifest.json',
     libraries: '/api/libraries?os=linux&arch=x64&q=lwjgl',
     adaptation: '/api/adaptation?os=freebsd&arch=arm64',
+    runtime: '/api/runtime?os=android&arch=arm64&java=21',
     download: '/file/<path>',
     docs: '/api/docs',
     openapi: '/api/openapi.json',

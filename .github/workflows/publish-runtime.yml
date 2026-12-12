@@ -1,0 +1,85 @@
+name: publish-runtime
+
+# 把 Android JRE 镜像到本仓库 Release，并更新 runtime/index.json（API /api/runtime 读它）。
+# 二进制来自 FCL-Team/Android-OpenJDK-Build 的构建（ZalithLauncher2 / FoldCraftLauncher 打包的那批）。
+on:
+  workflow_dispatch:
+    inputs:
+      java:
+        description: 'JDK 大版本（8 / 17 / 21 / 25）'
+        required: true
+      version:
+        description: 'JDK 版本号，如 21.0.13.1'
+        required: true
+      source:
+        description: '上游 assets 根（含 universal.tar.xz / bin-<arch>.tar.xz）'
+        required: false
+        default: 'https://raw.githubusercontent.com/ZalithLauncher/ZalithLauncher2/main/ZalithLauncher/src/main/assets/runtimes/jre-'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-runtime-${{ inputs.java }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      JAVA_MAJOR: ${{ inputs.java }}
+      JDK_VERSION: ${{ inputs.version }}
+      TAG: runtime-${{ inputs.version }}
+      SRC_BASE: ${{ inputs.source }}${{ inputs.java }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download from upstream
+        run: |
+          set -euo pipefail
+          mkdir -p runtime-assets
+          # 上游用 arm/arm64/x86/x86_64 命名，本仓库统一成 arm32/arm64/x86/x64
+          curl -fsSL --retry 3 "$SRC_BASE/universal.tar.xz" -o "runtime-assets/jre${JAVA_MAJOR}-universal.tar.xz"
+          for pair in arm32:arm arm64:arm64 x86:x86 x64:x86_64; do
+            abi="${pair%%:*}"; up="${pair##*:}"
+            if curl -fsSL --retry 3 "$SRC_BASE/bin-${up}.tar.xz" -o "runtime-assets/jre${JAVA_MAJOR}-bin-${abi}.tar.xz"; then
+              echo "  + bin-${abi}"
+            else
+              rm -f "runtime-assets/jre${JAVA_MAJOR}-bin-${abi}.tar.xz"
+              echo "  - bin-${abi}（上游没有）"
+            fi
+          done
+          ls -l runtime-assets
+
+      - name: Write NOTICE
+        run: |
+          cat > runtime-assets/NOTICE.txt <<'EOF'
+          Android OpenJDK runtime, redistributed for Minecraft launchers.
+
+          Built by: https://github.com/FCL-Team/Android-OpenJDK-Build
+          License:  GPL-2.0-only WITH Classpath-exception-2.0
+          Upstream packaging: ZalithLauncher2 / FoldCraftLauncher (assets/runtimes)
+
+          The full license texts ship inside jre<version>-universal.tar.xz under legal/.
+          Source code: https://github.com/FCL-Team/Android-OpenJDK-Build (build scripts)
+                       plus the corresponding OpenJDK source commit recorded in each
+                       archive's `release` file (SOURCE=...).
+          EOF
+          cat runtime-assets/NOTICE.txt
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" runtime-assets/*.tar.xz runtime-assets/NOTICE.txt \
+            --title "Android JRE ${JDK_VERSION}" \
+            --notes "Android (arm32/arm64/x86/x64) OpenJDK ${JDK_VERSION} for Minecraft launchers. 见 NOTICE.txt。" \
+          || gh release upload "$TAG" runtime-assets/*.tar.xz runtime-assets/NOTICE.txt --clobber
+
+      - name: Update runtime/index.json
+        run: |
+          node scripts/runtime-index.mjs runtime-assets "$JAVA_MAJOR" "$JDK_VERSION" "$TAG"
+          git -c user.name=github-actions -c user.email=actions@github.com \
+            commit -am "runtime: jre${JAVA_MAJOR} ${JDK_VERSION}" && git push

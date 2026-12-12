@@ -92,6 +92,51 @@ const noArtifacts = await adapt('?os=windows&arch=x64')
 assert.equal(noArtifacts.status, 404)
 assert.ok(((await noArtifacts.json()) as any).available.includes('natives-freebsd-arm64'))
 
+// /api/runtime：用临时索引（不依赖网络，也不碰真实 Release）
+const runtimeRoot = join(root, 'runtime')
+await mkdir(runtimeRoot, { recursive: true })
+await writeFile(
+  join(runtimeRoot, 'index.json'),
+  JSON.stringify({
+    source: 'https://example.invalid/source',
+    license: 'GPL-2.0-only WITH Classpath-exception-2.0',
+    runtimes: [
+      {
+        java: 21,
+        version: '21.0.13.1',
+        tag: 'runtime-21.0.13.1',
+        parts: [
+          { name: 'universal', file: 'jre21-universal.tar.xz', sha1: 'a'.repeat(40), size: 100 },
+          { name: 'bin', abi: 'arm64', file: 'jre21-bin-arm64.tar.xz', sha1: 'b'.repeat(40), size: 50 },
+        ],
+      },
+    ],
+  }),
+)
+process.env.RUNTIME_DIR = runtimeRoot
+
+const rtList = (await json('/api/runtime')) as any
+assert.equal(rtList.runtimes.length, 1)
+assert.deepEqual(rtList.runtimes[0].archs, ['arm64'])
+assert.equal(rtList.runtimes[0].version, '21.0.13.1')
+
+const rt21 = (await json('/api/runtime?java=21&arch=arm64')) as any
+assert.equal(rt21.parts.length, 2)
+assert.equal(rt21.parts[0].name, 'universal')
+assert.equal(rt21.parts[1].abi, 'arm64')
+assert.equal(rt21.parts[1].url, `${origin}/runtime/jre21-bin-arm64.tar.xz`)
+assert.deepEqual(rt21.extract, { into: 'jre-21', parts: ['universal', 'bin'] })
+assert.equal((await json('/api/runtime?java=21&arch=arm64-v8a')).arch, 'arm64')
+
+const rt = (qs: string) => app.request(`${origin}/api/runtime${qs}`)
+assert.equal((await rt('?os=linux')).status, 404)
+assert.equal((await rt('?java=21&arch=arm32')).status, 404)
+assert.equal((await rt('?java=8')).status, 404)
+assert.equal((await rt('?java=21&arch=sparc')).status, 400)
+assert.equal((await rt('?java=abc')).status, 400)
+assert.equal((await app.request(`${origin}/runtime/nope.tar.xz`)).status, 404)
+assert.equal((await app.request(`${origin}/runtime/..%2Fetc`)).status, 400)
+
 const dl = await app.request(`${origin}/file/${loongRel}`)
 assert.equal(dl.status, 200)
 assert.equal(await dl.text(), body)

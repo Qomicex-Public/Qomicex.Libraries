@@ -12,6 +12,8 @@
 | `GET /api/manifest.json` | 完整 manifest，Minecraft `libraries` 格式；`downloads.artifact.url` 改写为 `<本服务>/file/<path>`，natives 条目带 `arch` |
 | `GET /api/libraries?os=linux&arch=x64&q=lwjgl` | 过滤后的 manifest（`os` 匹配 `rules[].os.name`，`arch` 读 `rules[].os.arch`，`q` 是 name 子串） |
 | `GET /api/adaptation?os=freebsd&arch=arm64` | 平台适配列表：`versions` 下按 `3.3.3` / `3.4.3` / `legacy` 给出要加的库、要删的库、要替换的 jar、JVM 参数 |
+| `GET /api/runtime?os=android&arch=arm64&java=21` | Android JRE 的下载描述（`universal` + `bin-<abi>` 两部分）；只对 Android 提供 |
+| `GET /runtime/<file>` | 下载 JRE 分片，转发本仓库 Release 资产，支持 Range |
 | `GET /file/<path>` | 下载 jar；本地 `publish/<path>` 存在就直接返回，否则代理上游 |
 | `GET /api/docs` | 交互式 API 文档（Swagger UI，自托管静态资源） |
 | `GET /api/openapi.json` | OpenAPI 3 描述 |
@@ -63,6 +65,28 @@
 | `env` | 带 `rules` 的环境变量组，按 `renderer`（`gl4es` / `zink`）挑一组 |
 
 `os` + `arch` 组合没有产物时返回 404 + `available`（实际存在的 classifier 列表）；参数缺失/未知返回 400 + `supported`。
+
+## Android 运行时（/api/runtime）
+
+桌面平台的 JDK 走系统包，本服务只镜像 Android 的（`os` 只接受 `android`，其它 404）。
+
+```json
+{
+  "os": "android", "arch": "arm64", "java": 21, "version": "21.0.13.1",
+  "parts": [
+    { "name": "universal", "url": "https://libraries.qomicex.cn/runtime/jre21-universal.tar.xz", "sha1": "…", "size": 19122240 },
+    { "name": "bin", "abi": "arm64", "url": "https://libraries.qomicex.cn/runtime/jre21-bin-arm64.tar.xz", "sha1": "…", "size": 4804640 }
+  ],
+  "extract": { "into": "jre-21", "parts": ["universal", "bin"] },
+  "source": "https://github.com/FCL-Team/Android-OpenJDK-Build",
+  "license": "GPL-2.0-only WITH Classpath-exception-2.0"
+}
+```
+
+- `universal` 是架构无关部分（modules、classes、`legal/`），`bin-<abi>` 是原生库；**两个解到同一个目录**才是完整 JRE（对应上游 `universal.tar.xz` + `bin-<arch>.tar.xz`）
+- `java` 省略 → 返回可用列表；`arch` 接受 `aarch64` / `arm64-v8a` / `armeabi-v7a` / `x86_64` 等别名
+- 二进制托管在本仓库 Release（`runtime-<版本>` tag），`runtime/index.json` 记 sha1/size；`workflow/publish-runtime.yml` 负责镜像新版本
+- 许可：OpenJDK GPLv2+CE，`legal/` 随 `universal` 一起分发，NOTICE 里给了构建仓库与源码提交
 
 ## 环境变量
 
