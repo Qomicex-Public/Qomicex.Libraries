@@ -14,7 +14,8 @@
 | `GET /api/adaptation?os=freebsd&arch=arm64` | 平台适配列表：`versions` 下按 `3.3.3` / `3.4.1` / `3.4.3` / `legacy` 给出要加的库、要删的库、要替换的 jar、JVM 参数（`3.4.1` 对应 MC 26.1–26.2） |
 | `GET /api/runtime?os=android&arch=arm64&java=21` | Android JRE 的下载描述（`universal` + `bin-<abi>` 两部分）；只对 Android 提供 |
 | `GET /runtime/<file>` | 下载 JRE 分片，转发本仓库 Release 资产，支持 Range |
-| `GET /file/<path>` | 下载 jar；本地 `publish/<path>` 存在就直接返回，否则代理上游 |
+| `GET /api/renderer?os=android&arch=arm64` | Android GL 渲染器列表（`ng-gl4es` 等）；`os` / `arch` / `renderer` 可选过滤，无匹配返回 `{"data":[]}` |
+| `GET /file/<path>` | 下载 jar / 渲染器文件；本地 `publish/<path>` 存在就直接返回，否则代理上游；`renderers/...` 走 Release 代理 |
 | `GET /api/docs` | 交互式 API 文档（Swagger UI，自托管静态资源） |
 | `GET /api/openapi.json` | OpenAPI 3 描述 |
 | `GET /api/docs/index.json` | 仓库文档索引 `{docs:[{path,url,raw,size}]}` |
@@ -91,6 +92,43 @@ Android 特殊处理：不返回 `lwjgl-glfw` natives。`libraries` 里给两条
 - 二进制托管在本仓库 Release（`runtime-<版本>` tag），`runtime/index.json` 记 sha1/size；`workflow/publish-runtime.yml` 负责镜像新版本
 - 许可：OpenJDK GPLv2+CE，`legal/` 随 `universal` 一起分发，NOTICE 里给了构建仓库与源码提交
 
+## 渲染器（/api/renderer）
+
+Android GL 渲染器（`ng-gl4es` = BZLZHH/NG-GL4ES，MIT；后续可加 zink 等）。
+
+```
+GET /api/renderer[?os=android&arch=arm64&renderer=ng-gl4es]
+```
+
+`os` / `arch`（`arm64` / `arm32` / `x64` / `x86`，也接受别名）/ `renderer` 全部可选；没有匹配（含未知值、缺某 ABI）时返回 200 + `{"data":[]}`，不要 404。
+
+```json
+{
+  "data": [
+    {
+      "renderer": "ng-gl4es",
+      "version": "0.4.5",
+      "abi": "arm64",
+      "files": [
+        {
+          "name": "libng_gl4es.so",
+          "url": "https://libraries.qomicex.cn/file/renderers/ng-gl4es/0.4.5/arm64/libng_gl4es.so",
+          "sha1": "<40 位小写 hex>",
+          "size": 2300000
+        }
+      ],
+      "env": { "LIBGL_ES": "3", "LIBGL_GL": "31", "LIBGL_NORMALIZE": "1" },
+      "license": { "name": "MIT", "url": "https://github.com/BZLZHH/NG-GL4ES" }
+    }
+  ]
+}
+```
+
+- 一个 `renderer+version+abi` 一条；缺某 ABI 则该 ABI 不出现
+- `files[]` 是 bionic（NDK）构建的 `.so`，`sha1` 逐文件校验、`size` 用于缓存命中判断
+- 下载 URL 走 `/file/renderers/<renderer>/<version>/<abi>/<name>`：`publish/renderers/...` 本地有（`LICENSE` 等）直接返回，否则按 `renderer/index.json` 代理 GitHub Release（tag `renderer-<renderer>-<version>`）的资产
+- 索引在仓库 `renderer/index.json`，许可证原文在 `publish/renderers/<renderer>/<version>/LICENSE`；构建 workflow：`.github/workflows/build-renderer.yml`（NG-GL4ES 源码 + NDK，四个 ABI，校验 bionic ELF 后传 Release）
+
 ## 环境变量
 
 | 变量 | 默认 | 说明 |
@@ -101,6 +139,7 @@ Android 特殊处理：不返回 `lwjgl-glfw` natives。`libraries` 里给两条
 | `UPSTREAM_BASE` | `<REPO_RAW>/publish` | jar / manifest 上游 |
 | `PUBLISH_DIR` | `<cwd>/publish` | 本地 jar 目录 |
 | `DOCS_DIR` | `<cwd>/docs` | 本地文档目录 |
+| `RENDERER_DIR` | `<cwd>/renderer` | 渲染器索引目录（含 `index.json`） |
 | `LIB_GROUP` | `org.lwjgl` | manifest `name` 的 group 段 |
 
 ## 本地

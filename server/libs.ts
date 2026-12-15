@@ -2,10 +2,11 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Hono } from 'hono'
 import { publishDir, upstreamBase } from './manifest.js'
+import { findRendererAsset } from './renderer.js'
 
 export const routes = new Hono()
 
-// GET /file/<lib>/<artifact>/<version>/<file>.jar
+// GET /file/<lib>/<artifact>/<version>/<file>.jar  （以及 /file/renderers/<renderer>/<version>/<abi>/<name>）
 routes.get('/file/*', async (c) => {
   let rel: string
   try {
@@ -13,7 +14,40 @@ routes.get('/file/*', async (c) => {
   } catch {
     return c.json({ error: 'bad path' }, 400)
   }
-  if (!rel.endsWith('.jar') || rel.includes('..')) return c.json({ error: 'not a jar path' }, 400)
+  if (rel.includes('..')) return c.json({ error: 'bad path' }, 400)
+
+  if (rel.startsWith('renderers/')) {
+    // 仓内小文件（LICENSE 等）直接读本地；.so 走 Release 代理
+    const local = await readFile(join(publishDir(), rel)).catch(() => null)
+    if (local) {
+      const type = rel.endsWith('.so') ? 'application/octet-stream' : 'text/plain; charset=utf-8'
+      return new Response(local, {
+        headers: { 'content-type': type, 'cache-control': 'public, max-age=86400' },
+      })
+    }
+    const asset = await findRendererAsset(rel)
+    if (!asset) return c.json({ error: 'not found', path: rel }, 404)
+    const range = c.req.header('range')
+    const upstream = await fetch(asset.url, {
+      headers: range ? { range } : {},
+      redirect: 'follow',
+      signal: AbortSignal.timeout(90_000),
+    }).catch(() => null)
+    if (!upstream?.ok) {
+      return c.json({ error: `upstream ${upstream?.status ?? 'unreachable'}`, path: rel }, 502)
+    }
+    const headers = new Headers({
+      'content-type': 'application/octet-stream',
+      'cache-control': 'public, max-age=86400',
+    })
+    for (const name of ['content-length', 'content-range', 'etag', 'last-modified', 'accept-ranges']) {
+      const value = upstream.headers.get(name)
+      if (value) headers.set(name, value)
+    }
+    return new Response(upstream.body, { status: upstream.status, headers })
+  }
+
+  if (!rel.endsWith('.jar')) return c.json({ error: 'not a jar path' }, 400)
 
   // 本地有 jar 就直接返回（自建部署 / 本地开发）；Vercel 上没有 publish/，走上游代理。
   // shortcut: 本地分支整文件读入内存，几百 MB 的 jar 需要改成流式输出。

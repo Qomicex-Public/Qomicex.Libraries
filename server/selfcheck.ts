@@ -234,7 +234,69 @@ for (const f of ['swagger-ui.css', 'swagger-ui-bundle.js', 'swagger-ui-standalon
 const spec = (await json('/api/openapi.json')) as any
 assert.equal(spec.openapi, '3.0.3')
 assert.ok(spec.paths['/api/manifest.json'])
+assert.ok(spec.paths['/api/renderer'])
 assert.ok(spec.paths['/file/{path}'])
+const apiIndex = (await json('/api')) as any
+assert.ok(apiIndex.renderer)
 assert.equal((await app.request(`${origin}/api`)).status, 200)
+
+// /api/renderer
+const rendererRoot = join(root, 'renderer')
+await mkdir(rendererRoot, { recursive: true })
+await writeFile(
+  join(rendererRoot, 'index.json'),
+  JSON.stringify({
+    renderers: [
+      {
+        renderer: 'ng-gl4es',
+        version: '0.4.5',
+        os: 'android',
+        release: 'renderer-ng-gl4es-0.4.5',
+        env: { LIBGL_ES: '3', LIBGL_GL: '31', LIBGL_NORMALIZE: '1' },
+        license: { name: 'MIT', url: 'https://github.com/BZLZHH/NG-GL4ES' },
+        abis: {
+          arm64: [{ name: 'libng_gl4es.so', asset: 'ng-gl4es-0.4.5-arm64-libng_gl4es.so', sha1: 'c'.repeat(40), size: 1234 }],
+          x64: [{ name: 'libng_gl4es.so', asset: 'ng-gl4es-0.4.5-x64-libng_gl4es.so', sha1: 'd'.repeat(40), size: 4321 }],
+        },
+      },
+    ],
+  }),
+)
+process.env.RENDERER_DIR = rendererRoot
+
+const rAll = (await json('/api/renderer')) as any
+assert.equal(rAll.data.length, 2)
+const rArm = rAll.data.find((x: any) => x.abi === 'arm64')
+assert.equal(rArm.renderer, 'ng-gl4es')
+assert.equal(rArm.version, '0.4.5')
+assert.deepEqual(rArm.files, [
+  {
+    name: 'libng_gl4es.so',
+    url: `${origin}/file/renderers/ng-gl4es/0.4.5/arm64/libng_gl4es.so`,
+    sha1: 'c'.repeat(40),
+    size: 1234,
+  },
+])
+assert.deepEqual(rArm.env, { LIBGL_ES: '3', LIBGL_GL: '31', LIBGL_NORMALIZE: '1' })
+assert.deepEqual(rArm.license, { name: 'MIT', url: 'https://github.com/BZLZHH/NG-GL4ES' })
+assert.equal(((await json('/api/renderer?os=android&arch=arm64')) as any).data.length, 1)
+assert.equal(((await json('/api/renderer?arch=arm64-v8a')) as any).data.length, 1)
+assert.equal(((await json('/api/renderer?arch=x64')) as any).data.length, 1)
+assert.equal(((await json('/api/renderer?renderer=ng-gl4es&arch=arm64')) as any).data.length, 1)
+// 没有匹配：200 + 空数组（不 404）
+for (const qs of ['?os=android&arch=arm32', '?os=android&arch=x86', '?os=linux', '?renderer=nope', '?arch=sparc']) {
+  const r = await app.request(`${origin}/api/renderer${qs}`)
+  assert.equal(r.status, 200, qs)
+  assert.deepEqual(await r.json(), { data: [] }, qs)
+}
+
+// /file/renderers/...：本地文件优先，未知资产 404
+await mkdir(join(root, 'renderers', 'ng-gl4es', '0.4.5'), { recursive: true })
+await writeFile(join(root, 'renderers', 'ng-gl4es', '0.4.5', 'LICENSE'), 'MIT')
+const lic = await app.request(`${origin}/file/renderers/ng-gl4es/0.4.5/LICENSE`)
+assert.equal(lic.status, 200)
+assert.equal(await lic.text(), 'MIT')
+assert.equal((await app.request(`${origin}/file/renderers/ng-gl4es/0.4.5/arm64/nope.so`)).status, 404)
+assert.equal((await app.request(`${origin}/file/renderers/..%2Fsecret.so`)).status, 400)
 
 console.log('selfcheck OK')

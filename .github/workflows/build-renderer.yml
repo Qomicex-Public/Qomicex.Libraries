@@ -1,0 +1,140 @@
+name: build-renderer
+
+# 构建 Android GL 渲染器（目前只有 ng-gl4es = BZLZHH/NG-GL4ES，MIT），
+# 产物传 GitHub Release（renderer-ng-gl4es-<version>），并更新 renderer/index.json。
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'NG-GL4ES 上游 git tag'
+        required: true
+        default: 'R0.4.5'
+      version:
+        description: '发布版本号（与目录/文件名一致）'
+        required: true
+        default: '0.4.5'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-renderer-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ng-gl4es (${{ matrix.abi }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { abi: arm64, android_abi: arm64-v8a, machine: 183 }
+          - { abi: arm32, android_abi: armeabi-v7a, machine: 40 }
+          - { abi: x64, android_abi: x86_64, machine: 62 }
+          - { abi: x86, android_abi: x86, machine: 3 }
+    steps:
+      - name: Locate Android NDK
+        run: |
+          NDK="$(ls -d /usr/local/lib/android/sdk/ndk/* 2>/dev/null | sort -V | tail -1)"
+          [ -n "$NDK" ] || { echo "::error::runner 上没有 NDK"; ls /usr/local/lib/android/sdk; exit 1; }
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+          echo "using $NDK"
+
+      - name: Install cmake
+        run: |
+          command -v cmake >/dev/null || (sudo apt-get update && sudo apt-get install -y cmake)
+          cmake --version | head -1
+
+      - name: Fetch NG-GL4ES (with submodules)
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "${{ inputs.tag }}" --recurse-submodules --shallow-submodules \
+            https://github.com/BZLZHH/NG-GL4ES.git /tmp/ng-gl4es
+
+      - name: Build libng_gl4es.so
+        run: |
+          set -euo pipefail
+          cmake -S /tmp/ng-gl4es -B /tmp/ng-gl4es-build \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI="${{ matrix.android_abi }}" \
+            -DANDROID_PLATFORM=android-21 \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/ng-gl4es-build --target ng_gl4es -j"$(nproc)"
+          ls -l /tmp/ng-gl4es-build/libng_gl4es.so
+
+      - name: Verify ELF (must be bionic)
+        run: |
+          set -euo pipefail
+          so=/tmp/ng-gl4es-build/libng_gl4es.so
+          file "$so"
+          python3 - "$so" "${{ matrix.machine }}" <<'PY'
+          import sys
+          b = open(sys.argv[1], 'rb').read(64)
+          assert b[:4] == b'\x7fELF', 'not ELF'
+          assert b[7] == 0, f'OSABI={b[7]}, expected SysV/Android (0)'
+          machine = int.from_bytes(b[18:20], 'little')
+          assert machine == int(sys.argv[2]), f'machine={machine}, expected {sys.argv[2]}'
+          print('ELF ok: OSABI=0 machine=' + str(machine))
+          PY
+          if strings "$so" | grep -Eq 'ld-linux|libc\.so\.6'; then
+            echo "::error::libng_gl4es.so looks like a glibc build"; exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: renderer-ng-gl4es-${{ matrix.abi }}
+          path: /tmp/ng-gl4es-build/libng_gl4es.so
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: renderer-ng-gl4es-*
+          path: /tmp/renderer-artifacts
+
+      - name: Assemble release assets
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/renderer-out
+          mkdir -p /tmp/renderer-out
+          for abi in arm64 arm32 x64 x86; do
+            src="/tmp/renderer-artifacts/renderer-ng-gl4es-$abi/libng_gl4es.so"
+            [ -f "$src" ] || { echo "::error::missing artifact for $abi"; exit 1; }
+            cp "$src" "/tmp/renderer-out/ng-gl4es-${{ inputs.version }}-$abi-libng_gl4es.so"
+          done
+          ls -l /tmp/renderer-out
+
+      - name: Create release and upload assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="renderer-ng-gl4es-${{ inputs.version }}"
+          NOTES="Android GL renderer ng-gl4es (Krypton Wrapper) ${{ inputs.version }}，源码 https://github.com/BZLZHH/NG-GL4ES (MIT)。"
+          gh release create "$TAG" /tmp/renderer-out/*.so --title "ng-gl4es ${{ inputs.version }}" --notes "$NOTES" \
+            || gh release upload "$TAG" /tmp/renderer-out/*.so --clobber
+
+      - name: Update renderer/index.json
+        run: |
+          set -euo pipefail
+          node scripts/renderer-index.mjs /tmp/renderer-out ng-gl4es "${{ inputs.version }}"
+          cat renderer/index.json
+          git -c user.name=github-actions -c user.email=actions@github.com \
+            commit -am "renderer: ng-gl4es ${{ inputs.version }}"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase --autostash -q origin main && git push -q origin main; then
+              echo "renderer/index.json 已推送（第 $i 次）"; exit 0
+            fi
+            echo "push 冲突，重试 $i"; sleep 5
+          done
+          echo "::error::renderer/index.json 推送失败"; exit 1

@@ -126,11 +126,31 @@ export const spec = {
         },
       },
     },
+    '/api/renderer': {
+      get: {
+        tags: ['libs'],
+        summary: 'Android GL 渲染器列表',
+        description:
+          '返回 `{data:[{renderer,version,abi,files:[{name,url,sha1,size}],env,license:{name,url}}]}`。`os` / `arch` / `renderer` 都是可选过滤，没有匹配时返回 `{"data":[]}`（200，不是 404）。文件通过 `/file/renderers/<renderer>/<version>/<abi>/<name>` 下载（转发 GitHub Release 资产，本地 `publish/renderers/...` 存在时优先本地）。索引在 `renderer/index.json`。',
+        parameters: [
+          { name: 'os', in: 'query', schema: { type: 'string' }, description: '目前只有 android；省略 = 全部' },
+          {
+            name: 'arch',
+            in: 'query',
+            schema: { type: 'string', enum: ['arm64', 'arm32', 'x64', 'x86'] },
+            description: 'arm64 / arm32 / x64 / x86（也接受 aarch64、arm64-v8a、armeabi-v7a、x86_64 等别名）',
+          },
+          { name: 'renderer', in: 'query', schema: { type: 'string' }, description: '渲染器 id，如 ng-gl4es' },
+        ],
+        responses: { 200: { description: '`{data:[...]}`', content: { 'application/json': {} } } },
+      },
+    },
     '/file/{path}': {
       get: {
         tags: ['libs'],
-        summary: '下载 jar',
-        description: '本地 `publish/<path>` 存在就直接返回，否则代理上游。支持 Range。',
+        summary: '下载 jar / 渲染器文件',
+        description:
+          '本地 `publish/<path>` 存在就直接返回，否则代理上游。支持 Range。`renderers/...` 路径：本地有（LICENSE 等）直接返回，否则按 `renderer/index.json` 代理 Release 资产。',
         parameters: [
           {
             name: 'path',

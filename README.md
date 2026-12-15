@@ -11,7 +11,8 @@ Qomicex 公共库集合，以及为 Minecraft 在**非官方平台**（linux-arm
 | https://libraries.qomicex.cn/api/libraries?os=linux&q=sdl | 按平台 / 关键字过滤的清单 |
 | https://libraries.qomicex.cn/api/adaptation?os=freebsd&arch=arm64 | 平台适配列表：要加/要删的库、要替换的 jar、JVM 参数 |
 | https://libraries.qomicex.cn/api/runtime?os=android&arch=arm64&java=21 | Android JRE 下载描述（Release 镜像） |
-| https://libraries.qomicex.cn/file/&lt;path&gt; | 直接下载 jar |
+| https://libraries.qomicex.cn/api/renderer?os=android&arch=arm64 | Android GL 渲染器列表（`ng-gl4es` 等，文件走 Release） |
+| https://libraries.qomicex.cn/file/&lt;path&gt; | 直接下载 jar / 渲染器文件 |
 
 仓库内的 `publish/manifest.json` 是等价快照（`url` 指向 GitHub raw）。接口实现见 [`server/`](server/)，说明见 [docs/api.md](docs/api.md)。
 
