@@ -1,3 +1,53 @@
 {
-  "renderers": []
+  "renderers": [
+    {
+      "renderer": "ng-gl4es",
+      "version": "0.4.5",
+      "os": "android",
+      "release": "renderer-ng-gl4es-0.4.5",
+      "env": {
+        "LIBGL_ES": "3",
+        "LIBGL_GL": "31",
+        "LIBGL_NORMALIZE": "1"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://github.com/BZLZHH/NG-GL4ES"
+      },
+      "abis": {
+        "arm32": [
+          {
+            "name": "libng_gl4es.so",
+            "asset": "ng-gl4es-0.4.5-arm32-libng_gl4es.so",
+            "sha1": "3218a1284356138302e436bf6940130032eb35a0",
+            "size": 4692660
+          }
+        ],
+        "arm64": [
+          {
+            "name": "libng_gl4es.so",
+            "asset": "ng-gl4es-0.4.5-arm64-libng_gl4es.so",
+            "sha1": "94a6b604bea97fbf8597a5ce31c4bcebe66c3654",
+            "size": 6521576
+          }
+        ],
+        "x64": [
+          {
+            "name": "libng_gl4es.so",
+            "asset": "ng-gl4es-0.4.5-x64-libng_gl4es.so",
+            "sha1": "584469e90d20fa411d3f67f7029ef4b3599ae55c",
+            "size": 6969616
+          }
+        ],
+        "x86": [
+          {
+            "name": "libng_gl4es.so",
+            "asset": "ng-gl4es-0.4.5-x86-libng_gl4es.so",
+            "sha1": "c8937ef1fb4aa36ecc876e47e9a04cf9b02008b9",
+            "size": 6965844
+          }
+        ]
+      }
+    }
+  ]
 }
