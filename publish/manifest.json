@@ -463,6 +463,39 @@
       }
     },
     {
+      "name": "org.lwjgl:lwjgl-glfw-classes:3.3.3",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-glfw-classes/3.3.3/lwjgl-glfw-classes-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-glfw-classes/3.3.3/lwjgl-glfw-classes-3.3.3.jar",
+          "sha1": "73498e52106d8fa54098db2041f3d815d5650ce4",
+          "size": 137403
+        }
+      }
+    },
+    {
+      "name": "org.lwjgl:lwjgl-glfw-classes:3.4.1",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-glfw-classes/3.4.1/lwjgl-glfw-classes-3.4.1.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-glfw-classes/3.4.1/lwjgl-glfw-classes-3.4.1.jar",
+          "sha1": "2cf745c97d9bb8490de20f0b2232daee701bbf82",
+          "size": 150257
+        }
+      }
+    },
+    {
+      "name": "org.lwjgl:lwjgl-glfw-classes:3.4.3",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-glfw-classes/3.4.3/lwjgl-glfw-classes-3.4.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-glfw-classes/3.4.3/lwjgl-glfw-classes-3.4.3.jar",
+          "sha1": "9f240b69c7840ccf280a12d60aac981b64567b60",
+          "size": 150649
+        }
+      }
+    },
+    {
       "name": "org.lwjgl:lwjgl-glfw:3.3.3:natives-freebsd-arm64",
       "downloads": {
         "artifact": {
