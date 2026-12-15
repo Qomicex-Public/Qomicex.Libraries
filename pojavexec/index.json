@@ -1,0 +1,54 @@
+{
+  "license": {
+    "name": "LGPL-3.0-only",
+    "url": "https://github.com/PojavLauncherTeam/PojavLauncher/blob/v3_openjdk/LICENSE",
+    "note": "PojavLauncherTeam/PojavLauncher v3_openjdk JNI sources (vendored at src/pojavexec/jni); upstream LICENSE is LGPL-3.0-only. Modified for com.qomicex.platform.ExecBridge."
+  },
+  "versions": [
+    {
+      "version": "1.0.0",
+      "release": "pojavexec-1.0.0",
+      "source": "https://github.com/PojavLauncherTeam/PojavLauncher/tree/v3_openjdk",
+      "commit": "b12ad048157b3aa255d078c235dd4571e1900309",
+      "license": {
+        "name": "LGPL-3.0-only",
+        "url": "https://github.com/PojavLauncherTeam/PojavLauncher/blob/v3_openjdk/LICENSE",
+        "note": "PojavLauncherTeam/PojavLauncher v3_openjdk JNI sources (vendored at src/pojavexec/jni); upstream LICENSE is LGPL-3.0-only. Modified for com.qomicex.platform.ExecBridge."
+      },
+      "abis": {
+        "arm32": [
+          {
+            "name": "libpojavexec.so",
+            "asset": "pojavexec-1.0.0-arm32-libpojavexec.so",
+            "sha1": "1e5ae08c09b3df1ae59322272a084f14cd8e4639",
+            "size": 45556
+          }
+        ],
+        "arm64": [
+          {
+            "name": "libpojavexec.so",
+            "asset": "pojavexec-1.0.0-arm64-libpojavexec.so",
+            "sha1": "00aee43e3640d6b50f413dbac9b8565d40235d70",
+            "size": 68376
+          }
+        ],
+        "x64": [
+          {
+            "name": "libpojavexec.so",
+            "asset": "pojavexec-1.0.0-x64-libpojavexec.so",
+            "sha1": "92843d56d23722bd6f5a77794fdcc6aa88f6c8d3",
+            "size": 60952
+          }
+        ],
+        "x86": [
+          {
+            "name": "libpojavexec.so",
+            "asset": "pojavexec-1.0.0-x86-libpojavexec.so",
+            "sha1": "5ac5c161c62290056f404e9904c753acdaad8310",
+            "size": 56956
+          }
+        ]
+      }
+    }
+  ]
+}
