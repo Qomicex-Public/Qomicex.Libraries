@@ -1,0 +1,267 @@
+name: build-lwjgl3-341
+
+# LWJGL 3.4.1 的特殊平台 natives —— 给 MC 26.1/26.2 用（那条线锁 3.4.1，GLFW 窗口路线）。
+# 只出 natives：3.4.1 的 Java jar 在 Maven 上、平台无关（含 FREEBSD 分支），这里不产出。
+# 3.3.3 见 build-lwjgl3-333.yml / build-lwjgl3-android.yml；3.4.3 见 build-lwjgl3.yml。
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: '只跑指定目标（逗号分隔，留空=全部）：freebsd-x64, freebsd-arm64, linux-arm64, loongarch64, android'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  LWJGL_SRC: ${{ github.workspace }}/src/lwjgl3-341
+  # MC 26.1/26.2 要的 11 个模块；3.4.1 没有 sdl natives，android 不发 glfw（见各 job）。
+  KEEP: 'egl glfw shaderc jemalloc freetype spvc vma opengl stb vulkan tinyfd'
+  SHIP: 'lwjgl lwjgl-glfw lwjgl-jemalloc lwjgl-openal lwjgl-opengl lwjgl-stb lwjgl-tinyfd lwjgl-shaderc lwjgl-spvc lwjgl-vma lwjgl-freetype'
+
+jobs:
+  freebsd-x64:
+    name: 3.4.1 freebsd-x64 (FreeBSD VM)
+    runs-on: ubuntu-22.04
+    if: inputs.only == '' || contains(inputs.only, 'freebsd-x64')
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Fetch LWJGL 3.4.1 source
+        run: git clone --depth 1 --branch 3.4.1 https://github.com/LWJGL/lwjgl3 src/lwjgl3-341
+
+      - name: Start FreeBSD VM
+        uses: cross-platform-actions/action@v1.4.0
+        with:
+          operating_system: freebsd
+          architecture: x86-64
+          version: '14.4'
+          memory: 8G
+
+      - name: Install build dependencies
+        shell: cpa.sh {0}
+        run: sudo pkg install -y openjdk8 apache-ant git curl gmake zstd bash
+
+      - name: Build and publish
+        shell: cpa.sh {0}
+        # VM 里看不到 GitHub step 的 env，必须写在命令里。
+        # 这里不设 LWJGL_BUILD_OFFLINE：预编译依赖（glfw/openal/jemalloc/freetype/shaderc/spvc）
+        # 直接取 build.lwjgl.org 的 freebsd/x64，与 3.4.3 的 freebsd-x64 job 一致。
+        run: |
+          LWJGL_SRC="$PWD/src/lwjgl3-341" \
+          KEEP='egl glfw shaderc jemalloc freetype spvc vma opengl stb vulkan tinyfd' \
+          SHIP='lwjgl lwjgl-glfw lwjgl-jemalloc lwjgl-openal lwjgl-opengl lwjgl-stb lwjgl-tinyfd lwjgl-shaderc lwjgl-spvc lwjgl-vma lwjgl-freetype' \
+          PLATFORM=freebsd PLATFORM_ARCH=x64 OUT_ARCH=freebsd-x64 EXT=so \
+          ANT_EXTRA="-Dclang.version.print=true" \
+          bash workflow/build-lwjgl3.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lwjgl341-freebsd-x64
+          path: publish/lwjgl/*natives-freebsd-x64/3.4.1/
+          if-no-files-found: error
+
+  freebsd-arm64:
+    name: 3.4.1 freebsd-arm64 (cross)
+    runs-on: ubuntu-22.04
+    if: inputs.only == '' || contains(inputs.only, 'freebsd-arm64')
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Fetch LWJGL 3.4.1 source
+        run: git clone --depth 1 --branch 3.4.1 https://github.com/LWJGL/lwjgl3 src/lwjgl3-341
+
+      - name: Install cross toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ant curl zstd jq make llvm clang lld lld-14 xz-utils patchelf
+          clang --version | head -1
+
+      - name: Build and publish
+        run: bash workflow/build-lwjgl3-freebsd-arm64.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lwjgl341-freebsd-arm64
+          path: publish/lwjgl/*natives-freebsd-arm64/3.4.1/
+          if-no-files-found: error
+
+  linux-arm64:
+    name: 3.4.1 linux-arm64 (cross)
+    runs-on: ubuntu-22.04
+    if: inputs.only == '' || contains(inputs.only, 'linux-arm64')
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Fetch LWJGL 3.4.1 source
+        run: git clone --depth 1 --branch 3.4.1 https://github.com/LWJGL/lwjgl3 src/lwjgl3-341
+
+      - name: Install cross toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ant curl zstd make cmake dpkg patchelf git \
+            gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
+            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev libasound2-dev
+          aarch64-linux-gnu-gcc --version | head -1
+
+      - name: Build and publish
+        run: bash workflow/build-lwjgl3-linux-arm64.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lwjgl341-linux-arm64
+          path: publish/lwjgl/*natives-linux-arm64/3.4.1/
+          if-no-files-found: error
+
+  loongarch64:
+    name: 3.4.1 linux-loongarch64 (cross)
+    runs-on: ubuntu-26.04
+    if: inputs.only == '' || contains(inputs.only, 'loongarch64')
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Fetch LWJGL 3.4.1 source
+        run: git clone --depth 1 --branch 3.4.1 https://github.com/LWJGL/lwjgl3 src/lwjgl3-341
+
+      - name: Install cross toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ant curl zstd make cmake dpkg patchelf git \
+            gcc-loongarch64-linux-gnu g++-loongarch64-linux-gnu \
+            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev libasound2-dev
+          loongarch64-linux-gnu-gcc --version | head -1
+          echo 'int main(){return 0;}' > /tmp/t.c
+          loongarch64-linux-gnu-gcc /tmp/t.c -o /tmp/t && file /tmp/t
+
+      - name: Build and publish
+        run: bash workflow/build-lwjgl3-341-loongarch64.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lwjgl341-linux-loongarch64
+          path: publish/lwjgl/*natives-linux-loongarch64/3.4.1/
+          if-no-files-found: error
+
+  android:
+    name: 3.4.1 android-${{ matrix.abi }}
+    runs-on: ubuntu-22.04
+    if: inputs.only == '' || contains(inputs.only, 'android')
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64, arm32, x64]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Fetch LWJGL 3.4.1 source
+        run: git clone --depth 1 --branch 3.4.1 https://github.com/LWJGL/lwjgl3 src/lwjgl3-341
+
+      - name: Locate Android NDK
+        run: |
+          NDK="$(ls -d /usr/local/lib/android/sdk/ndk/* 2>/dev/null | sort -V | tail -1)"
+          [ -n "$NDK" ] || { echo "::error::runner 上没有 NDK"; ls /usr/local/lib/android/sdk; exit 1; }
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+          echo "using $NDK"
+
+      - name: Install build deps
+        run: sudo apt-get update && sudo apt-get install -y ant curl zstd make unzip
+
+      - name: Build and publish
+        env:
+          ABI: ${{ matrix.abi }}
+        run: bash workflow/build-lwjgl3-341-android.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lwjgl341-android-${{ matrix.abi }}
+          path: publish/lwjgl/*natives-android-${{ matrix.abi }}/3.4.1/
+          if-no-files-found: error
+
+  # 汇总所有平台的产物，重算 publish/manifest.json（Minecraft 的 libraries 格式）
+  manifest:
+    name: manifest
+    needs: [freebsd-x64, freebsd-arm64, linux-arm64, loongarch64, android]
+    if: always() && !cancelled() && inputs.only == ''
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # artifact 内的路径是 <artifact>/3.4.1/*.jar，所以解到 publish/lwjgl 下
+      - uses: actions/download-artifact@v4
+        with:
+          path: publish/lwjgl
+          merge-multiple: true
+
+      - name: Generate manifest
+        run: bash workflow/manifest.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manifest-341
+          path: publish/manifest.json
+          if-no-files-found: error
