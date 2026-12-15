@@ -356,66 +356,6 @@
       }
     },
     {
-      "name": "org.lwjgl:lwjgl-glfw:3.3.3:natives-android-arm32",
-      "downloads": {
-        "artifact": {
-          "path": "lwjgl/lwjgl-glfw-natives-android-arm32/3.3.3/lwjgl-glfw-natives-android-arm32-3.3.3.jar",
-          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-glfw-natives-android-arm32/3.3.3/lwjgl-glfw-natives-android-arm32-3.3.3.jar",
-          "sha1": "4d1880b70f04e77d3d8a732202d86e6ed075f56b",
-          "size": 110931
-        }
-      },
-      "rules": [
-        {
-          "action": "allow",
-          "os": {
-            "name": "android",
-            "arch": "arm32"
-          }
-        }
-      ]
-    },
-    {
-      "name": "org.lwjgl:lwjgl-glfw:3.3.3:natives-android-arm64",
-      "downloads": {
-        "artifact": {
-          "path": "lwjgl/lwjgl-glfw-natives-android-arm64/3.3.3/lwjgl-glfw-natives-android-arm64-3.3.3.jar",
-          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-glfw-natives-android-arm64/3.3.3/lwjgl-glfw-natives-android-arm64-3.3.3.jar",
-          "sha1": "14d260dbb11b3997e14d107ffabe9644a45dd6a9",
-          "size": 120511
-        }
-      },
-      "rules": [
-        {
-          "action": "allow",
-          "os": {
-            "name": "android",
-            "arch": "arm64"
-          }
-        }
-      ]
-    },
-    {
-      "name": "org.lwjgl:lwjgl-glfw:3.3.3:natives-android-x64",
-      "downloads": {
-        "artifact": {
-          "path": "lwjgl/lwjgl-glfw-natives-android-x64/3.3.3/lwjgl-glfw-natives-android-x64-3.3.3.jar",
-          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-glfw-natives-android-x64/3.3.3/lwjgl-glfw-natives-android-x64-3.3.3.jar",
-          "sha1": "33e1fb9238171854f63cc3cf79992a636e415952",
-          "size": 117144
-        }
-      },
-      "rules": [
-        {
-          "action": "allow",
-          "os": {
-            "name": "android",
-            "arch": "x64"
-          }
-        }
-      ]
-    },
-    {
       "name": "org.lwjgl:lwjgl-glfw:3.3.3:natives-freebsd-arm64",
       "downloads": {
         "artifact": {
