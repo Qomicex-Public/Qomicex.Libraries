@@ -10,14 +10,6 @@ on:
         description: '发布版本号（与目录/文件名一致）'
         required: true
         default: '1.0.0'
-  # TEMP: development trigger on feat/pojavexec; remove before final commit.
-  push:
-    branches: [feat/pojavexec]
-    paths:
-      - 'src/pojavexec/**'
-      - 'workflow/build-pojavexec.sh'
-      - 'scripts/pojavexec-index.mjs'
-      - '.github/workflows/build-pojavexec.yml'
 
 permissions:
   contents: write
