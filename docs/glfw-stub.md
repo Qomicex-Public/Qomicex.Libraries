@@ -40,6 +40,11 @@ jar 内是平铺类文件（不是 natives jar），直接从 `/file/<path>` 下
 4. 确保 `libpojavexec.so` 能被 `System.loadLibrary("pojavexec")` 或 `java.library.path` 找到
 5. 渲染器参数（`-Dorg.lwjgl.opengl.libname=...`）和其它 natives 不变
 
+用 `/api/adaptation?os=android&arch=<abi>` 时以上步骤已自动配好，启动器不需要额外参数：
+`libraries` 里带替身 `org.lwjgl:lwjgl-glfw-classes:<ver>`；`replace` 里带一条同坐标替换
+（`name` 是官方坐标 `org.lwjgl:lwjgl-glfw:<ver>`，下载地址指向替身 jar）；`remove` 的
+`{group, classifierKeep}` 规则删掉所有非本平台的 natives（含 `natives-android-*` 的 glfw 残留）。
+
 不要把替身 jar 和官方 `lwjgl-glfw` jar 同时放进 classpath：`org.lwjgl.glfw.GLFW` 重名，谁先加载看
 classpath 顺序。
 

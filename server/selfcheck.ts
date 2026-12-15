@@ -122,10 +122,14 @@ const androidAll = (await json('/api/adaptation?os=android&arch=arm64')) as any
 assert.deepEqual(Object.keys(androidAll.versions), ['3.3.3', '3.4.3', 'legacy'])
 assert.deepEqual(
   androidAll.versions['3.3.3'].libraries.map((l: any) => l.name),
-  ['org.lwjgl:lwjgl:3.3.3:natives-android-arm64', 'org.lwjgl:lwjgl-glfw-classes:3.3.3'],
+  ['org.lwjgl:lwjgl:3.3.3:natives-android-arm64', 'org.lwjgl:lwjgl-glfw-classes:3.3.3', 'org.lwjgl:lwjgl-glfw:3.3.3'],
 )
-assert.deepEqual(androidAll.versions['3.3.3'].remove.coordinates, ['org.lwjgl:lwjgl-glfw:3.3.3'])
-assert.deepEqual(android.versions['3.4.3'].remove.coordinates, ['org.lwjgl:lwjgl-glfw:3.4.3'])
+assert.equal(androidAll.versions['3.3.3'].remove.coordinates, undefined)
+const glfwReplace = androidAll.versions['3.3.3'].replace
+assert.equal(glfwReplace.length, 1)
+assert.equal(glfwReplace[0].name, 'org.lwjgl:lwjgl-glfw:3.3.3')
+assert.ok(glfwReplace[0].downloads.artifact.url.endsWith('/lwjgl-glfw-classes/3.3.3/lwjgl-glfw-classes-3.3.3.jar'))
+assert.deepEqual(android.versions['3.4.3'].replace, []) // 没有 3.4.3 替身 fixture
 assert.ok(
   androidAll.versions.legacy.libraries.every((l: any) => !(l.name.includes('lwjgl-glfw:') && l.name.includes(':natives-'))),
 )

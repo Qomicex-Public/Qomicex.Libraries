@@ -291,7 +291,7 @@ Android 没有可用的 glfw natives，**不要再给 Android 下发 `natives-an
 - **加** `org.lwjgl:lwjgl-glfw-classes:<ver>`（`publish/lwjgl/lwjgl-glfw-classes/<ver>/lwjgl-glfw-classes-<ver>.jar`，有 3.3.3 / 3.4.1 / 3.4.3 三个版本）
 - 需要 `libpojavexec.so` 提供 JVM 侧 native + 启动器桥 `com.qomicex.platform.ExecBridge`
 
-替身完整说明见 [glfw-stub.md](glfw-stub.md)，启动器桥的 17 个方法清单见 [exec-bridge.md](exec-bridge.md)。`/api/adaptation` 对 Android 已自动把替身放进 `libraries`、把官方 `lwjgl-glfw` 放进 `remove.coordinates`。
+替身完整说明见 [glfw-stub.md](glfw-stub.md)，启动器桥的 17 个方法清单见 [exec-bridge.md](exec-bridge.md)。`/api/adaptation` 对 Android 已自动配好：`libraries` 里给替身 `lwjgl-glfw-classes:<ver>`，`replace` 里给同坐标替换条目（`name` = `org.lwjgl:lwjgl-glfw:<ver>`，URL 指向替身 jar），启动器直接按"同坐标覆盖 + 追加 libraries"消费即可，不需要额外参数。
 
 3.4.x 的替身比 3.3.3 多 8 个方法，26.1–26.2 要用带这些方法的版本：
 

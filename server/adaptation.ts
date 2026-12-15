@@ -162,16 +162,16 @@ routes.get('/api/adaptation', async (c) => {
     if (only && only !== version) continue
     const natives = nativesFor(libs, version, classifier)
     if (!natives.length) continue
-    // Android 的 lwjgl-glfw 用纯 Java 替身 jar（lwjgl-glfw-classes），官方 Java jar 与 natives 都要删掉
+    // Android 的 lwjgl-glfw 用纯 Java 替身 jar（lwjgl-glfw-classes）：
+    // libraries 里加替身；replace 里按官方坐标 org.lwjgl:lwjgl-glfw:<ver> 做同坐标覆盖（启动器不需要额外删/改逻辑）
     const glfwStub = os === 'android' ? javaFor(libs, [`${group()}:lwjgl-glfw-classes:${version}`]) : []
+    const glfwReplace =
+      os === 'android' ? glfwStub.map((lib) => ({ ...lib, name: `${group()}:lwjgl-glfw:${version}` })) : []
     versions[version] = {
-      libraries: withOrigin([...natives, ...glfwStub], origin),
-      replace: withOrigin(replaceFor(libs, version, os), origin),
-      remove: {
-        group: group(),
-        classifierKeep: classifier,
-        ...(os === 'android' ? { coordinates: [`${group()}:lwjgl-glfw:${version}`] } : {}),
-      },
+      // 替身同时用两个坐标给出：glfw-classes（新坐标，追加）和 lwjgl-glfw（同坐标覆盖），不依赖启动器理解哪个字段
+      libraries: withOrigin([...natives, ...glfwStub, ...glfwReplace], origin),
+      replace: withOrigin([...replaceFor(libs, version, os), ...glfwReplace], origin),
+      remove: { group: group(), classifierKeep: classifier },
       jvm: jvmFor(os),
       env: envFor(os),
     }
