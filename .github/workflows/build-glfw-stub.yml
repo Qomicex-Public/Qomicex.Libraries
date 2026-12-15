@@ -1,0 +1,104 @@
+name: build-glfw-stub
+
+# 构建 Android GLFW Java 替身 jar（lwjgl-glfw-classes-{3.3.3,3.4.1,3.4.3}）。
+# 源码 src/glfw-stub/java（Pojav jre_lwjgl3glfw + 3.4.x 方法），文档 docs/glfw-stub.md
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-glfw-stub
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    env:
+      VERSIONS: 3.3.3 3.4.1 3.4.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download LWJGL jars (Maven Central)
+        run: |
+          set -euo pipefail
+          JARS="$RUNNER_TEMP/glfw-jars"
+          echo "JARS=$JARS" >> "$GITHUB_ENV"
+          for v in $VERSIONS; do
+            mkdir -p "$JARS/$v"
+            for a in lwjgl lwjgl-opengl lwjgl-glfw; do
+              curl -fsSL --retry 3 -o "$JARS/$v/$a-$v.jar" \
+                "https://repo1.maven.org/maven2/org/lwjgl/$a/$v/$a-$v.jar"
+            done
+            curl -fsSL --retry 3 -o "$JARS/$v/jsr305-3.0.2.jar" \
+              "https://repo1.maven.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar"
+          done
+
+      - name: Build stub jars
+        run: |
+          set -euo pipefail
+          for v in $VERSIONS; do
+            node scripts/build-glfw-stub.mjs "$v" --jars "$JARS/$v"
+          done
+          ls -l publish/lwjgl/lwjgl-glfw-classes/*/*.jar
+
+      - name: Verify
+        run: |
+          set -euo pipefail
+          J="$PWD/publish/lwjgl/lwjgl-glfw-classes"
+          javap -public -cp "$J/3.3.3/lwjgl-glfw-classes-3.3.3.jar" org.lwjgl.glfw.GLFW | grep -q glfwSetWindowTitle
+          if javap -public -cp "$J/3.3.3/lwjgl-glfw-classes-3.3.3.jar" org.lwjgl.glfw.GLFW | grep -q glfwGetWindowTitle; then
+            echo "::error::3.3.3 jar should not contain glfwGetWindowTitle"; exit 1
+          fi
+          for v in 3.4.1 3.4.3; do
+            jar="$J/$v/lwjgl-glfw-classes-$v.jar"
+            javap -public -cp "$jar" org.lwjgl.glfw.GLFW | grep -q glfwGetWindowTitle
+            javap -public -cp "$jar" org.lwjgl.glfw.GLFW | grep -q glfwSetPreeditCallback
+            javap -public -cp "$jar" org.lwjgl.glfw.CallbackBridge | grep -q nativeSendData
+          done
+
+          mkdir -p "$RUNNER_TEMP/check"
+          cat > "$RUNNER_TEMP/check/Check.java" <<'EOF'
+          import java.lang.reflect.*;
+          public class Check {
+              public static void main(String[] args) throws Exception {
+                  String v = args[0];
+                  boolean want34 = !v.startsWith("3.3");
+                  ClassLoader cl = Check.class.getClassLoader();
+                  Class<?> glfw = Class.forName("org.lwjgl.glfw.GLFW", false, cl);
+                  boolean hasTitle = false, hasPreedit = false;
+                  for (Method m : glfw.getMethods()) {
+                      if (m.getName().equals("glfwGetWindowTitle")) hasTitle = true;
+                      if (m.getName().equals("glfwSetPreeditCallback")) hasPreedit = true;
+                  }
+                  if (hasTitle != want34 || hasPreedit != want34) throw new AssertionError("3.4 methods mismatch: " + v);
+                  int nativeGlfw = 0, nativeCb = 0;
+                  for (Method m : glfw.getDeclaredMethods()) if (Modifier.isNative(m.getModifiers())) nativeGlfw++;
+                  if (nativeGlfw != 12) throw new AssertionError("GLFW natives=" + nativeGlfw);
+                  Class<?> cb = Class.forName("org.lwjgl.glfw.CallbackBridge", false, cl);
+                  for (Method m : cb.getDeclaredMethods()) if (Modifier.isNative(m.getModifiers())) nativeCb++;
+                  if (nativeCb != 7) throw new AssertionError("CallbackBridge natives=" + nativeCb);
+                  Class.forName("android.util.ArrayMap", false, cl);
+                  Class.forName("org.lwjgl.glfw.GLFWWindowProperties", false, cl);
+                  Class.forName("org.lwjgl.glfw.GLFWImage", false, cl);
+                  System.out.println("verify OK " + v + " publicMethods=" + glfw.getMethods().length);
+              }
+          }
+          EOF
+          javac -cp "$J/3.4.1/lwjgl-glfw-classes-3.4.1.jar" -d "$RUNNER_TEMP/check" "$RUNNER_TEMP/check/Check.java"
+          for v in $VERSIONS; do
+            java -cp "$J/$v/lwjgl-glfw-classes-$v.jar:$JARS/$v/lwjgl-$v.jar:$JARS/$v/lwjgl-opengl-$v.jar:$RUNNER_TEMP/check" Check "$v"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glfw-stub
+          path: publish/lwjgl/lwjgl-glfw-classes/*/lwjgl-glfw-classes-*.jar
+          if-no-files-found: error
