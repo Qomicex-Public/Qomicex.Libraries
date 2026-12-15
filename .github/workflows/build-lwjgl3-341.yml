@@ -24,7 +24,7 @@ concurrency:
 env:
   LWJGL_SRC: ${{ github.workspace }}/src/lwjgl3-341
   # MC 26.1/26.2 要的 11 个模块；3.4.1 没有 sdl natives，android 不发 glfw（见各 job）。
-  KEEP: 'egl glfw shaderc jemalloc freetype spvc vma opengl stb vulkan tinyfd'
+  KEEP: 'egl glfw openal shaderc jemalloc freetype spvc vma opengl stb vulkan tinyfd'
   SHIP: 'lwjgl lwjgl-glfw lwjgl-jemalloc lwjgl-openal lwjgl-opengl lwjgl-stb lwjgl-tinyfd lwjgl-shaderc lwjgl-spvc lwjgl-vma lwjgl-freetype'
 
 jobs:
@@ -69,7 +69,7 @@ jobs:
         # 直接取 build.lwjgl.org 的 freebsd/x64，与 3.4.3 的 freebsd-x64 job 一致。
         run: |
           LWJGL_SRC="$PWD/src/lwjgl3-341" \
-          KEEP='egl glfw shaderc jemalloc freetype spvc vma opengl stb vulkan tinyfd' \
+          KEEP='egl glfw openal shaderc jemalloc freetype spvc vma opengl stb vulkan tinyfd' \
           SHIP='lwjgl lwjgl-glfw lwjgl-jemalloc lwjgl-openal lwjgl-opengl lwjgl-stb lwjgl-tinyfd lwjgl-shaderc lwjgl-spvc lwjgl-vma lwjgl-freetype' \
           PLATFORM=freebsd PLATFORM_ARCH=x64 OUT_ARCH=freebsd-x64 EXT=so \
           ANT_EXTRA="-Dclang.version.print=true" \
