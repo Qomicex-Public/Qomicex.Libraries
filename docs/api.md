@@ -67,7 +67,7 @@
 
 `os` + `arch` 组合没有产物时返回 404 + `available`（实际存在的 classifier 列表）；参数缺失/未知返回 400 + `supported`。`legacy` 只在平台有 3.3.3 natives 时出现。
 
-Android 特殊处理：不返回 `lwjgl-glfw` natives，`libraries` 里追加纯 Java 替身 `org.lwjgl:lwjgl-glfw-classes:<ver>`；`replace` 里额外给一条同坐标替换——`name` 是官方坐标 `org.lwjgl:lwjgl-glfw:<ver>`、下载地址指向替身 jar，启动器按同坐标覆盖即可把官方 Java jar 换成替身，不需要再靠 `remove.coordinates` 单独删。`remove` 仍只有 `{group, classifierKeep}`（删掉所有其他平台的 natives）。legacy 没有官方 3.3.3 glfw jar，直接在 `libraries` 里给 `lwjgl-glfw-classes:3.3.3`。替身说明见 [glfw-stub.md](glfw-stub.md)，启动器桥见 [exec-bridge.md](exec-bridge.md)。
+Android 特殊处理：不返回 `lwjgl-glfw` natives。`libraries` 里给两条替身条目——`org.lwjgl:lwjgl-glfw-classes:<ver>`（新坐标追加）和 `org.lwjgl:lwjgl-glfw:<ver>`（官方坐标，URL 指向替身 jar，启动器的同坐标替换会顶掉官方 Java jar）；`replace` 里也给出同一条同坐标替换。`remove` 只有 `{group, classifierKeep}`（删掉所有其他平台的 natives，含 `natives-android-*` 残留），不需要靠 `remove.coordinates` 删 glfw jar。legacy 没有官方 3.3.3 glfw jar，直接在 `libraries` 里给 `lwjgl-glfw-classes:3.3.3`。替身说明见 [glfw-stub.md](glfw-stub.md)，启动器桥见 [exec-bridge.md](exec-bridge.md)。
 
 ## Android 运行时（/api/runtime）
 

@@ -41,9 +41,10 @@ jar 内是平铺类文件（不是 natives jar），直接从 `/file/<path>` 下
 5. 渲染器参数（`-Dorg.lwjgl.opengl.libname=...`）和其它 natives 不变
 
 用 `/api/adaptation?os=android&arch=<abi>` 时以上步骤已自动配好，启动器不需要额外参数：
-`libraries` 里带替身 `org.lwjgl:lwjgl-glfw-classes:<ver>`；`replace` 里带一条同坐标替换
-（`name` 是官方坐标 `org.lwjgl:lwjgl-glfw:<ver>`，下载地址指向替身 jar）；`remove` 的
-`{group, classifierKeep}` 规则删掉所有非本平台的 natives（含 `natives-android-*` 的 glfw 残留）。
+`libraries` 里带替身 `org.lwjgl:lwjgl-glfw-classes:<ver>` 和一条官方坐标的同坐标条目
+（`org.lwjgl:lwjgl-glfw:<ver>`，下载地址指向替身 jar；同坐标替换会顶掉官方 Java jar），
+`replace` 里也重复给出这条同坐标替换；`remove` 的 `{group, classifierKeep}` 规则删掉所有
+非本平台的 natives（含 `natives-android-*` 的 glfw 残留）。
 
 不要把替身 jar 和官方 `lwjgl-glfw` jar 同时放进 classpath：`org.lwjgl.glfw.GLFW` 重名，谁先加载看
 classpath 顺序。
