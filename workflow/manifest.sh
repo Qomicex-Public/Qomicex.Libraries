@@ -28,7 +28,8 @@ arch_for() {  # $1 = classifier，只对本仓库自建的三个 os 细分架构
   esac
 }
 
-entries='[]'
+# 逐个追写到临时文件再 slurp：条目多了以后（>2MB）不能再塞进 jq 的 argv（E2BIG）。
+entries="$(mktemp)"
 while IFS= read -r f; do
   rel="${f#"$PUB"/}"
   IFS='/' read -r _lib artifact version _file <<< "$rel"   # <lib>/<artifact>/<version>/<file>
@@ -44,7 +45,7 @@ while IFS= read -r f; do
   [ -z "$classifier" ] || name="$name:$classifier"
   os="$(os_for "$classifier")"
   arch="$(arch_for "$classifier")"
-  entry=$(jq -n \
+  jq -c -n \
     --arg name "$name" \
     --arg path "$rel" \
     --arg url "$BASE_URL/$rel" \
@@ -56,9 +57,9 @@ while IFS= read -r f; do
       downloads: {artifact: {path: $path, url: $url, sha1: $sha1, size: $size}}}
       + (if $os == "" then {}
          else {rules: [{action: "allow", os: ({name: $os} + (if $arch == "" then {} else {arch: $arch} end))}]}
-         end)')
-  entries=$(jq --argjson e "$entry" '. + [$e]' <<<"$entries")
+         end)' >> "$entries"
 done < <(find "$PUB" -name '*.jar' -type f | sort)
 
-jq -n --argjson libs "$entries" '{libraries: $libs}' > "$PUB/manifest.json"
+jq -s '{libraries: .}' "$entries" > "$PUB/manifest.json"
+rm -f "$entries"
 echo "manifest: $(jq '.libraries | length' "$PUB/manifest.json") entries"

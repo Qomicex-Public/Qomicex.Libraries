@@ -36,7 +36,9 @@ while IFS= read -r so; do
   case "$name" in
     lwjgl)                  lib=lwjgl ;;
     lwjgl_*)                lib="lwjgl-${name#lwjgl_}" ;;
-    glfw|openal|freetype|shaderc) lib="lwjgl-${name}" ;;
+    # 不含 glfw：LWJGL 的 libglfw.so 是 build.lwjgl.org 的 glibc 预编译版（ld-linux + libc.so.6），
+    # Android 上 dlopen 不起来，lwjgl-glfw-natives-android-* 曾经因此是坏包（已删）。
+    openal|freetype|shaderc) lib="lwjgl-${name}" ;;
     *) continue ;;   # 其它库（Pojav 私有依赖）按需再加
   esac
 

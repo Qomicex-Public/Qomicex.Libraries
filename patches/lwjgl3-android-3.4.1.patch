@@ -1,0 +1,46 @@
+diff --git a/config/linux/build.xml b/config/linux/build.xml
+index e08cb8a..e8ce646 100644
+--- a/config/linux/build.xml
++++ b/config/linux/build.xml
+@@ -43,6 +43,8 @@
+                 <arg line="-mcpu=powerpc64le" if:set="build.arch.ppc64le"/>
+                 <arg line="-march=rv64g" if:set="build.arch.riscv64"/>
+                 <arg line="-O3 -flto=auto -fPIC @{flags} -pthread -DNDEBUG -DLWJGL_LINUX -DLWJGL_${build.arch}"/>
++                <!-- Android/NDK：bionic 的头文件和 nodefault 警告更严格 -->
++                <arg line="-Wno-deprecated-declarations -Wno-zero-length-array -Wno-gnu-statement-expression -Wno-implicit-const-int-float-conversion" if:set="env.ANDROID"/>
+                 <arg line="-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -D_GNU_SOURCE"/>
+                 <arg line="-D_FILE_OFFSET_BITS=64"/>
+ 
+@@ -131,6 +133,8 @@
+                 <arg value="-shared"/>
+                 <arg value="-m64" if:set="build.arch.x64"/>
+                 <arg value="-m32" if:set="build.arch.x86"/>
++                <!-- Android：C++ 模块静态链 libc++，bionic 没有系统 libc++ 可供链接 -->
++                <arg line="-l:libc++_static.a -l:libc++abi.a" if:set="env.ANDROID"/>
+ 
+                 <arg line="-z noexecstack"/>
+                 <arg line="-O3 -flto=auto -fPIC -pthread -o ${lib.arch}/lib${name}.so"/>
+diff --git a/modules/lwjgl/core/src/main/c/linux/liburing/include/liburing/compat.h b/modules/lwjgl/core/src/main/c/linux/liburing/include/liburing/compat.h
+index 44fe4dc..bfa308d 100644
+--- a/modules/lwjgl/core/src/main/c/linux/liburing/include/liburing/compat.h
++++ b/modules/lwjgl/core/src/main/c/linux/liburing/include/liburing/compat.h
+@@ -10,6 +10,11 @@
+ 
+ typedef int __kernel_rwf_t;
+ 
++#ifdef __ANDROID__
++/* bionic/NDK 的 uapi 头里已经有这两个结构，直接包含；自己定义会和 fcntl.h 拉进来的头重复 */
++#include <linux/time_types.h>
++#include <linux/openat2.h>
++#else
+ struct __kernel_timespec {
+ 	int64_t		tv_sec;
+ 	long long	tv_nsec;
+@@ -23,6 +28,7 @@ struct open_how {
+ 	uint64_t	mode;
+ 	uint64_t	resolve;
+ };
++#endif
+ 
+ #ifndef BLOCK_URING_CMD_DISCARD
+ #define BLOCK_URING_CMD_DISCARD                        _IO(0x12, 0)
