@@ -24,6 +24,7 @@ mkdir -p "$OUT_DIR"
 
 "$ANDROID_NDK_HOME/ndk-build" \
   -C "$REPO_ROOT/src/pojavexec" \
+  NDK_PROJECT_PATH="$REPO_ROOT/src/pojavexec" \
   APP_BUILD_SCRIPT="$REPO_ROOT/src/pojavexec/Android.mk" \
   NDK_APPLICATION_MK="$REPO_ROOT/src/pojavexec/Application.mk" \
   APP_ABI="$ANDROID_ABI" \
