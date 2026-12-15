@@ -13,8 +13,9 @@ export LWJGL_SRC="$SRC"
 [ -d "$SRC" ] || { echo "::error::没有 3.4.1 源码：$SRC"; exit 1; }
 
 # Android 专用的构建补丁（bionic 头文件冲突、-Werror 放宽、C++ 静态 libc++）。
-# 3.4.1 与 3.4.3 在补丁涉及的两处 config/linux/build.xml 内容一致，同一份 patch 两边都能用。
-git -c safe.directory='*' -C "$SRC" apply "$ROOT/patches/lwjgl3-android-3.4.3.patch"
+# 3.4.1 的 liburing/compat.h 没有 3.4.3 的 open_how 守卫，par 的头还会撞上
+# -Wimplicit-const-int-float-conversion，所以 3.4.1 用自己的那份（3.4.3 用 lwjgl3-android-3.4.3.patch）。
+git -c safe.directory='*' -C "$SRC" apply "$ROOT/patches/lwjgl3-android-3.4.1.patch"
 export ANDROID=1
 
 ABI="${ABI:-arm64}"
