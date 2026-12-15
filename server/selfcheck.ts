@@ -235,9 +235,11 @@ const spec = (await json('/api/openapi.json')) as any
 assert.equal(spec.openapi, '3.0.3')
 assert.ok(spec.paths['/api/manifest.json'])
 assert.ok(spec.paths['/api/renderer'])
+assert.ok(spec.paths['/api/pojavexec'])
 assert.ok(spec.paths['/file/{path}'])
 const apiIndex = (await json('/api')) as any
 assert.ok(apiIndex.renderer)
+assert.ok(apiIndex.pojavexec)
 assert.equal((await app.request(`${origin}/api`)).status, 200)
 
 // /api/renderer
@@ -298,5 +300,62 @@ assert.equal(lic.status, 200)
 assert.equal(await lic.text(), 'MIT')
 assert.equal((await app.request(`${origin}/file/renderers/ng-gl4es/0.4.5/arm64/nope.so`)).status, 404)
 assert.equal((await app.request(`${origin}/file/renderers/..%2Fsecret.so`)).status, 400)
+
+// /api/pojavexec
+const pojavexecRoot = join(root, 'pojavexec-index')
+await mkdir(pojavexecRoot, { recursive: true })
+const pojavaLicense = { name: 'LGPL-3.0-only', url: 'https://github.com/PojavLauncherTeam/PojavLauncher/blob/v3_openjdk/LICENSE', note: 'fixture' }
+await writeFile(
+  join(pojavexecRoot, 'index.json'),
+  JSON.stringify({
+    license: pojavaLicense,
+    versions: [
+      {
+        version: '1.0.0',
+        release: 'pojavexec-1.0.0',
+        source: 'https://github.com/PojavLauncherTeam/PojavLauncher/tree/v3_openjdk',
+        license: pojavaLicense,
+        abis: {
+          arm64: [{ name: 'libpojavexec.so', asset: 'pojavexec-1.0.0-arm64-libpojavexec.so', sha1: 'e'.repeat(40), size: 1111 }],
+          x86: [{ name: 'libpojavexec.so', asset: 'pojavexec-1.0.0-x86-libpojavexec.so', sha1: 'f'.repeat(40), size: 2222 }],
+        },
+      },
+    ],
+  }),
+)
+process.env.POJAVEXEC_DIR = pojavexecRoot
+
+const pxAll = (await json('/api/pojavexec')) as any
+assert.equal(pxAll.data.length, 2)
+const pxArm = pxAll.data.find((x: any) => x.abi === 'arm64')
+assert.equal(pxArm.version, '1.0.0')
+assert.deepEqual(pxArm.files, [
+  {
+    name: 'libpojavexec.so',
+    url: `${origin}/file/pojavexec/1.0.0/arm64/libpojavexec.so`,
+    sha1: 'e'.repeat(40),
+    size: 1111,
+  },
+])
+assert.equal(pxArm.license.name, 'LGPL-3.0-only')
+assert.equal(((await json('/api/pojavexec?os=android&arch=arm64')) as any).data.length, 1)
+assert.equal(((await json('/api/pojavexec?arch=arm64-v8a')) as any).data.length, 1)
+assert.equal(((await json('/api/pojavexec?os=android&arch=x86')) as any).data.length, 1)
+for (const qs of ['?os=android&arch=arm32', '?os=android&arch=x64', '?os=linux', '?arch=sparc']) {
+  const r = await app.request(`${origin}/api/pojavexec${qs}`)
+  assert.equal(r.status, 200, qs)
+  assert.deepEqual(await r.json(), { data: [] }, qs)
+}
+
+// /file/pojavexec/...：本地文件优先，未知资产 404（不联网）
+await mkdir(join(root, 'pojavexec', '1.0.0', 'arm64'), { recursive: true })
+await writeFile(join(root, 'pojavexec', '1.0.0', 'arm64', 'libpojavexec.so'), 'local-so')
+const pLocal = await app.request(`${origin}/file/pojavexec/1.0.0/arm64/libpojavexec.so`)
+assert.equal(pLocal.status, 200)
+assert.equal(await pLocal.text(), 'local-so')
+assert.equal(pLocal.headers.get('content-type'), 'application/octet-stream')
+assert.equal((await app.request(`${origin}/file/pojavexec/1.0.0/arm64/nope.so`)).status, 404)
+assert.equal((await app.request(`${origin}/file/pojavexec/9.9.9/arm64/libpojavexec.so`)).status, 404)
+assert.equal((await app.request(`${origin}/file/pojavexec/..%2Fsecret.so`)).status, 400)
 
 console.log('selfcheck OK')

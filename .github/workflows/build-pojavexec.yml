@@ -1,0 +1,187 @@
+name: build-pojavexec
+
+# Build Android libpojavexec.so (PojavLauncher v3_openjdk JNI adapted to
+# com.qomicex.platform.ExecBridge), upload to GitHub Release and update
+# pojavexec/index.json.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '发布版本号（与目录/文件名一致）'
+        required: true
+        default: '1.0.0'
+  # TEMP: development trigger on feat/pojavexec; remove before final commit.
+  push:
+    branches: [feat/pojavexec]
+    paths:
+      - 'src/pojavexec/**'
+      - 'workflow/build-pojavexec.sh'
+      - 'scripts/pojavexec-index.mjs'
+      - '.github/workflows/build-pojavexec.yml'
+
+permissions:
+  contents: write
+
+env:
+  VERSION: ${{ github.event.inputs.version || '1.0.0' }}
+
+concurrency:
+  group: build-pojavexec-${{ github.event.inputs.version || '1.0.0' }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: pojavexec (${{ matrix.abi }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { abi: arm64, android_abi: arm64-v8a, machine: 183 }
+          - { abi: arm32, android_abi: armeabi-v7a, machine: 40 }
+          - { abi: x64, android_abi: x86_64, machine: 62 }
+          - { abi: x86, android_abi: x86, machine: 3 }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Locate Android NDK
+        run: |
+          NDK="$(ls -d /usr/local/lib/android/sdk/ndk/* 2>/dev/null | sort -V | tail -1)"
+          [ -n "$NDK" ] || { echo "::error::runner 上没有 NDK"; ls /usr/local/lib/android/sdk; exit 1; }
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+          echo "using $NDK"
+
+      - name: Build libpojavexec.so
+        run: |
+          set -euo pipefail
+          bash workflow/build-pojavexec.sh "${{ matrix.abi }}" "${{ matrix.android_abi }}" \
+            "/tmp/pojavexec-build/${{ matrix.abi }}"
+          ls -l "/tmp/pojavexec-build/${{ matrix.abi }}/libpojavexec.so"
+
+      - name: Verify ELF, exported symbols and ABI
+        run: |
+          set -euo pipefail
+          so="/tmp/pojavexec-build/${{ matrix.abi }}/libpojavexec.so"
+          file "$so"
+          python3 - "$so" "${{ matrix.machine }}" <<'PY'
+          import sys
+          b = open(sys.argv[1], 'rb').read(64)
+          assert b[:4] == b'\x7fELF', 'not ELF'
+          assert b[5] == 1, f'not little-endian ELF: {b[5]}'
+          assert b[7] == 0, f'OSABI={b[7]}, expected SysV/Android (0)'
+          machine = int.from_bytes(b[18:20], 'little')
+          assert machine == int(sys.argv[2]), f'machine={machine}, expected {sys.argv[2]}'
+          print('ELF ok: OSABI=0 machine=' + str(machine))
+          PY
+          if strings "$so" | grep -Eq 'ld-linux|libc\.so\.6'; then
+            echo "::error::libpojavexec.so looks like a glibc build"; exit 1
+          fi
+
+          symbols="$(nm -D --defined-only "$so" | awk '{print $3}')"
+          check() {
+            if ! grep -qx "$1" <<< "$symbols"; then
+              echo "::error::missing exported symbol: $1"
+              exit 1
+            fi
+          }
+          for m in setupBridgeWindow releaseBridgeWindow sendKey sendChar sendCursorPos sendCursorEnter \
+                   sendMouseButton sendScroll sendScreenSize setGrabbing setWindowAttrib getContentScale \
+                   getClipboard setClipboard setGamepadButton setGamepadAxis resetGamepad; do
+            check "Java_com_qomicex_platform_ExecBridge_$m"
+          done
+          for s in Java_net_kdt_pojavlaunch_utils_JREUtils_setupBridgeWindow \
+                   Java_net_kdt_pojavlaunch_utils_JREUtils_releaseBridgeWindow \
+                   Java_org_lwjgl_glfw_GLFW_nglfwSetCharCallback \
+                   Java_org_lwjgl_glfw_GLFW_nglfwSetCharModsCallback \
+                   Java_org_lwjgl_glfw_GLFW_nglfwSetCursorEnterCallback \
+                   Java_org_lwjgl_glfw_GLFW_nglfwSetCursorPosCallback \
+                   Java_org_lwjgl_glfw_GLFW_nglfwSetKeyCallback \
+                   Java_org_lwjgl_glfw_GLFW_nglfwSetMouseButtonCallback \
+                   Java_org_lwjgl_glfw_GLFW_nglfwSetScrollCallback \
+                   Java_org_lwjgl_glfw_GLFW_nglfwSetShowingWindow \
+                   Java_org_lwjgl_glfw_GLFW_nglfwGetCursorPos \
+                   Java_org_lwjgl_glfw_GLFW_nglfwGetCursorPosA \
+                   Java_org_lwjgl_glfw_GLFW_glfwSetCursorPos \
+                   Java_org_lwjgl_glfw_GLFW_internalGetGamepadDataPointer \
+                   Java_org_lwjgl_glfw_CallbackBridge_nativeSendData \
+                   Java_org_lwjgl_glfw_CallbackBridge_nativeSetInputReady \
+                   Java_org_lwjgl_glfw_CallbackBridge_nativeClipboard \
+                   Java_org_lwjgl_glfw_CallbackBridge_nativeSetGrabbing \
+                   Java_org_lwjgl_glfw_CallbackBridge_nativeCreateGamepadButtonBuffer \
+                   Java_org_lwjgl_glfw_CallbackBridge_nativeCreateGamepadAxisBuffer \
+                   Java_org_lwjgl_glfw_CallbackBridge_nativeEnableGamepadDirectInput \
+                   pojavInit pojavCreateContext pojavGetCurrentContext pojavMakeCurrent pojavTerminate \
+                   pojavSetWindowHint pojavSwapBuffers pojavSwapInterval pojavPumpEvents pojavStopPumping \
+                   pojavStartPumping; do
+            check "$s"
+          done
+          echo "symbols ok: 17 ExecBridge + 2 aliases + JVM natives + pojav*"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pojavexec-${{ matrix.abi }}
+          path: /tmp/pojavexec-build/${{ matrix.abi }}/libpojavexec.so
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pojavexec-*
+          path: /tmp/pojavexec-artifacts
+
+      - name: Assemble release assets
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/pojavexec-out
+          mkdir -p /tmp/pojavexec-out
+          for abi in arm64 arm32 x64 x86; do
+            src="/tmp/pojavexec-artifacts/pojavexec-$abi/libpojavexec.so"
+            [ -f "$src" ] || { echo "::error::missing artifact for $abi"; exit 1; }
+            cp "$src" "/tmp/pojavexec-out/pojavexec-${{ env.VERSION }}-$abi-libpojavexec.so"
+          done
+          ls -l /tmp/pojavexec-out
+
+      - name: Create release and upload assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="pojavexec-${{ env.VERSION }}"
+          NOTES="Android libpojavexec.so ${VERSION}，PojavLauncher v3_openjdk JNI 适配 com.qomicex.platform.ExecBridge。源码 https://github.com/PojavLauncherTeam/PojavLauncher/tree/v3_openjdk (LGPL-3.0-only，见仓库 src/pojavexec/LICENSE)。"
+          gh release create "$TAG" /tmp/pojavexec-out/*.so --title "pojavexec ${VERSION}" --notes "$NOTES" \
+            || gh release upload "$TAG" /tmp/pojavexec-out/*.so --clobber
+
+      - name: Update pojavexec/index.json
+        run: |
+          set -euo pipefail
+          node scripts/pojavexec-index.mjs /tmp/pojavexec-out "${VERSION}"
+          cp pojavexec/index.json /tmp/pojavexec-index.json
+          # Only the generated index commit goes to main; never push feature-branch commits.
+          git fetch origin main
+          git checkout -- pojavexec/index.json 2>/dev/null || rm -f pojavexec/index.json
+          git checkout -B main origin/main
+          mkdir -p pojavexec
+          cp /tmp/pojavexec-index.json pojavexec/index.json
+          git add pojavexec/index.json
+          if git diff --cached --quiet; then
+            echo "pojavexec/index.json unchanged"
+            exit 0
+          fi
+          git -c user.name=github-actions -c user.email=actions@github.com \
+            commit -m "pojavexec: ${VERSION}"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase --autostash -q origin main && git push -q origin main; then
+              echo "pojavexec/index.json 已推送（第 $i 次）"; exit 0
+            fi
+            echo "push 冲突，重试 $i"; sleep 5
+          done
+          echo "::error::pojavexec/index.json 推送失败"; exit 1

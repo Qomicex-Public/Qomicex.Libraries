@@ -145,12 +145,30 @@ export const spec = {
         responses: { 200: { description: '`{data:[...]}`', content: { 'application/json': {} } } },
       },
     },
+    '/api/pojavexec': {
+      get: {
+        tags: ['libs'],
+        summary: 'Android libpojavexec.so 下载列表',
+        description:
+          '返回 `{data:[{abi,version,files:[{name,url,sha1,size}],license,source}]}`。`os`（目前只有 android）和 `arch`（arm64 / arm32 / x64 / x86，也接受 aarch64、arm64-v8a、armeabi-v7a、x86_64 等别名）可选过滤；没有匹配返回 `{"data":[]}`（200）。文件从 `/file/pojavexec/<version>/<abi>/libpojavexec.so` 下载（本地 `publish/pojavexec/...` 优先，否则代理 Release 资产）。索引在 `pojavexec/index.json`，源码来源 PojavLauncherTeam/PojavLauncher v3_openjdk（LGPL-3.0）。',
+        parameters: [
+          { name: 'os', in: 'query', schema: { type: 'string' }, description: '目前只有 android；省略 = 全部' },
+          {
+            name: 'arch',
+            in: 'query',
+            schema: { type: 'string', enum: ['arm64', 'arm32', 'x64', 'x86'] },
+            description: 'arm64 / arm32 / x64 / x86（也接受常见别名）',
+          },
+        ],
+        responses: { 200: { description: '`{data:[...]}`', content: { 'application/json': {} } } },
+      },
+    },
     '/file/{path}': {
       get: {
         tags: ['libs'],
-        summary: '下载 jar / 渲染器文件',
+        summary: '下载 jar / 渲染器 / libpojavexec 文件',
         description:
-          '本地 `publish/<path>` 存在就直接返回，否则代理上游。支持 Range。`renderers/...` 路径：本地有（LICENSE 等）直接返回，否则按 `renderer/index.json` 代理 Release 资产。',
+          '本地 `publish/<path>` 存在就直接返回，否则代理上游。支持 Range。`renderers/...` 与 `pojavexec/...` 路径：本地有（LICENSE、.so 等）直接返回，否则按 `renderer/index.json` / `pojavexec/index.json` 代理 Release 资产。',
         parameters: [
           {
             name: 'path',

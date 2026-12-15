@@ -161,6 +161,7 @@ routes.get('/api', (c) =>
     libraries: '/api/libraries?os=linux&arch=x64&q=lwjgl',
     adaptation: '/api/adaptation?os=freebsd&arch=arm64',
     renderer: '/api/renderer?os=android&arch=arm64',
+    pojavexec: '/api/pojavexec?os=android&arch=arm64',
     runtime: '/api/runtime?os=android&arch=arm64&java=21',
     download: '/file/<path>',
     docs: '/api/docs',

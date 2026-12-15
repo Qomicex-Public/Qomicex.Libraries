@@ -15,7 +15,8 @@
 | `GET /api/runtime?os=android&arch=arm64&java=21` | Android JRE 的下载描述（`universal` + `bin-<abi>` 两部分）；只对 Android 提供 |
 | `GET /runtime/<file>` | 下载 JRE 分片，转发本仓库 Release 资产，支持 Range |
 | `GET /api/renderer?os=android&arch=arm64` | Android GL 渲染器列表（`ng-gl4es` 等）；`os` / `arch` / `renderer` 可选过滤，无匹配返回 `{"data":[]}` |
-| `GET /file/<path>` | 下载 jar / 渲染器文件；本地 `publish/<path>` 存在就直接返回，否则代理上游；`renderers/...` 走 Release 代理 |
+| `GET /api/pojavexec?os=android&arch=arm64` | Android `libpojavexec.so` 下载列表（4 个 ABI）；`os` / `arch` 可选过滤，无匹配返回 `{"data":[]}` |
+| `GET /file/<path>` | 下载 jar / 渲染器 / libpojavexec 文件；本地 `publish/<path>` 存在就直接返回，否则代理上游；`renderers/...`、`pojavexec/...` 走 Release 代理 |
 | `GET /api/docs` | 交互式 API 文档（Swagger UI，自托管静态资源） |
 | `GET /api/openapi.json` | OpenAPI 3 描述 |
 | `GET /api/docs/index.json` | 仓库文档索引 `{docs:[{path,url,raw,size}]}` |
@@ -129,6 +130,45 @@ GET /api/renderer[?os=android&arch=arm64&renderer=ng-gl4es]
 - 下载 URL 走 `/file/renderers/<renderer>/<version>/<abi>/<name>`：`publish/renderers/...` 本地有（`LICENSE` 等）直接返回，否则按 `renderer/index.json` 代理 GitHub Release（tag `renderer-<renderer>-<version>`）的资产
 - 索引在仓库 `renderer/index.json`，许可证原文在 `publish/renderers/<renderer>/<version>/LICENSE`；构建 workflow：`.github/workflows/build-renderer.yml`（NG-GL4ES 源码 + NDK，四个 ABI，校验 bionic ELF 后传 Release）
 
+## 启动器桥（/api/pojavexec）
+
+Android `libpojavexec.so`（PojavLauncher v3_openjdk JNI 适配 `com.qomicex.platform.ExecBridge`，
+源码 `src/pojavexec/jni`，上游 LGPL-3.0-only）。
+
+```
+GET /api/pojavexec[?os=android&arch=arm64]
+```
+
+`os`（目前只有 android）/ `arch`（`arm64` / `arm32` / `x64` / `x86`，接受
+`aarch64` / `arm64-v8a` / `armeabi-v7a` / `x86_64` 等别名）可选；无匹配返回 200 + `{"data":[]}`。
+
+```json
+{
+  "data": [
+    {
+      "abi": "arm64",
+      "version": "1.0.0",
+      "files": [
+        {
+          "name": "libpojavexec.so",
+          "url": "https://libraries.qomicex.cn/file/pojavexec/1.0.0/arm64/libpojavexec.so",
+          "sha1": "<40 位小写 hex>",
+          "size": 123456
+        }
+      ],
+      "license": { "name": "LGPL-3.0-only", "url": "https://github.com/PojavLauncherTeam/PojavLauncher/blob/v3_openjdk/LICENSE", "note": "…" },
+      "source": "https://github.com/PojavLauncherTeam/PojavLauncher/tree/v3_openjdk"
+    }
+  ]
+}
+```
+
+- 下载走 `/file/pojavexec/<version>/<abi>/libpojavexec.so`：本地 `publish/pojavexec/...`
+  有文件时直接返回，否则按 `pojavexec/index.json` 代理 GitHub Release（tag
+  `pojavexec-<version>`）的 `pojavexec-<version>-<abi>-libpojavexec.so`
+- 索引 `pojavexec/index.json`；构建 workflow `.github/workflows/build-pojavexec.yml`；
+  契约和本地加载方式见 [exec-bridge.md](exec-bridge.md)
+
 ## 环境变量
 
 | 变量 | 默认 | 说明 |
@@ -140,6 +180,7 @@ GET /api/renderer[?os=android&arch=arm64&renderer=ng-gl4es]
 | `PUBLISH_DIR` | `<cwd>/publish` | 本地 jar 目录 |
 | `DOCS_DIR` | `<cwd>/docs` | 本地文档目录 |
 | `RENDERER_DIR` | `<cwd>/renderer` | 渲染器索引目录（含 `index.json`） |
+| `POJAVEXEC_DIR` | `<cwd>/pojavexec` | `libpojavexec.so` 索引目录（含 `index.json`） |
 | `LIB_GROUP` | `org.lwjgl` | manifest `name` 的 group 段 |
 
 ## 本地

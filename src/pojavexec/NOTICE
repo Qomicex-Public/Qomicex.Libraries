@@ -1,0 +1,23 @@
+src/pojavexec/jni is vendored from PojavLauncherTeam/PojavLauncher (branch v3_openjdk,
+app_pojavlauncher/src/main/jni) and adapted for libpojavexec.so:
+
+  Source:  https://github.com/PojavLauncherTeam/PojavLauncher/tree/v3_openjdk
+  Commit:  b12ad048157b3aa255d078c235dd4571e1900309 (2025-09-23, "Discontinued")
+  License: GNU LGPL v3 (see LICENSE in this directory, copied verbatim from upstream)
+
+Changes from upstream:
+- JNI_OnLoad dalvik side now registers com.qomicex.platform.ExecBridge (17 methods)
+  instead of the old org.lwjgl.glfw.CallbackBridge input natives and
+  net.kdt.pojavlaunch.CriticalNativeTest.
+- egl_bridge.c exports Java_com_qomicex_platform_ExecBridge_setupBridgeWindow /
+  releaseBridgeWindow; old JREUtils symbols are kept as two forwarding aliases.
+- Clipboard goes through optional ExecBridge.accessAndroidClipboard or reflection
+  (ActivityThread -> ClipboardManager).
+- getContentScale reads Resources.getSystem().getDisplayMetrics().density via
+  reflection, falling back to 1.0f.
+- onGrabStateChanged / onDirectInputEnable / net.kdt.pojavlaunch.* lookups are
+  optional (missing methods/classes are cleared and skipped).
+- Input queue drops events when full and counts them in droppedEvents; scroll
+  events keep double precision; sendCursorEnter queues EVENT_TYPE_CURSOR_ENTER.
+- awt_bridge.c, awt_xawt/, native_hooks/ and driver_helper/hook.c are not built
+  into libpojavexec.so (out of scope; no bytehook dependency).

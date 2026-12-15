@@ -145,3 +145,63 @@ typedef struct {
 | `com.qomicex.platform.*` | 启动器 | `ExecBridge` 17 个方法，类名/签名由启动器定义，`libpojavexec.so` 按此导出 |
 | `org.lwjgl.glfw.*` | Libraries | 替身 jar 里的类；JVM 侧 native 符号与 `pojav*` 函数名由 Libraries 固定 |
 | `net.kdt.pojavlaunch.*` | 已淘汰 | 只保留 `JREUtils_setupBridgeWindow/releaseBridgeWindow` 两条转发别名 |
+
+## 源码、许可与构建
+
+- 源码内联在 `src/pojavexec/jni/`，vendored 自
+  [PojavLauncherTeam/PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher/tree/v3_openjdk)
+  （分支 `v3_openjdk`，commit `b12ad048157b3aa255d078c235dd4571e1900309`，
+  `app_pojavlauncher/src/main/jni`）。上游 `LICENSE` 为 **LGPL-3.0-only**（GPLv3 补充条款；
+  原样放在 `src/pojavexec/LICENSE`，改动说明在 `src/pojavexec/NOTICE`）。
+- 适配改动：dalvik 侧 `JNI_OnLoad` 注册 `com.qomicex.platform.ExecBridge` 的 17 个方法；
+  `setupBridgeWindow/releaseBridgeWindow` 复用 `egl_bridge.c` 并保留两条 `JREUtils` 旧别名；
+  `org.lwjgl.glfw.*` JVM 符号名不变，新增空实现 `CallbackBridge.nativeSendData`；
+  剪贴板/密度支持反射回退；`onGrabStateChanged`/`onDirectInputEnable` 与旧 `net.kdt.*`
+  回调均为可选（缺失清异常跳过）；`awt_bridge.c`、`awt_xawt`、`exithook`/`linkerhook`
+  不在 `libpojavexec.so` 内（无 bytehook 依赖）；`jre_launcher.c` 的
+  `Java_com_oracle_dalvik_VMLauncher_launchJVM` 保留编译。
+- 构建：`src/pojavexec/Android.mk` + `Application.mk`（`APP_PLATFORM=android-21`，
+  `-ldl -llog -landroid`，arm64 加 `-DADRENO_POSSIBLE`），脚本
+  `workflow/build-pojavexec.sh <arm64|arm32|x64|x86> <android_abi> <out_dir>`。
+- CI：`.github/workflows/build-pojavexec.yml`（`workflow_dispatch`，输入 `version` 默认
+  `1.0.0`），矩阵 `arm64→arm64-v8a`、`arm32→armeabi-v7a`、`x64→x86_64`、`x86→x86`。
+  每个 ABI 校验 ELF OSABI=0 / machine（183/40/62/3）/ 无 glibc 引用，并校验 17 个
+  `ExecBridge` 符号、2 条旧别名、JVM 侧 `GLFW`/`CallbackBridge` native 与 `pojav*` 符号。
+
+## 产物与分发
+
+- GitHub Release tag：`pojavexec-<version>`；资产名
+  `pojavexec-<version>-<abi>-libpojavexec.so`（4 个 ABI）。
+- 索引：`pojavexec/index.json`（`versions[].abis` 记每个 ABI 的 `name`/`asset`/`sha1`/`size`，
+  带来源与许可证说明）。
+- API：`GET /api/pojavexec?os=android&arch=arm64` 返回
+  `{data:[{abi,version,files:[{name,url,sha1,size}],license,source}]}`，无匹配返回
+  `{"data":[]}`。
+- 下载：`GET /file/pojavexec/<version>/<abi>/libpojavexec.so`，本地
+  `publish/pojavexec/...` 优先，否则代理 Release 资产。
+
+## 本地加载（启动器）
+
+```kotlin
+// Kotlin 侧契约：object ExecBridge { init { System.loadLibrary("pojavexec") } ... }
+// 方式 1：随 APK 打包到 jniLibs/<android_abi>/libpojavexec.so
+System.loadLibrary("pojavexec")
+// 方式 2：从 /api/pojavexec 下载后按 sha1 校验，再用绝对路径加载（需在首次调用 ExecBridge 前完成）
+System.load("/data/user/0/<pkg>/files/libpojavexec.so")
+```
+
+- `libpojavexec.so` 必须在 `glfwInit` / 首次 GLFW 调用之前由 `ExecBridge` 或启动器加载；首次加载
+  时 `JNI_OnLoad` 会在 dalvik 侧注册 17 个 native 方法，并在 JVM 侧（`org.lwjgl.glfw.GLFW`
+  加载同一个 `.so` 时）抓取 `GLFW` 类的方法/`keyDownBuffer`/`mouseDownBuffer`。
+- 可选 Java helper：启动器可在 `ExecBridge` 上提供
+  `@JvmStatic fun accessAndroidClipboard(action: Int, copy: String?): String?`，C 侧会优先调用；
+  否则回退到 `ActivityThread.currentApplication()` → `ClipboardManager` 反射。
+- 可选回调：`ExecBridge.onGrabStateChanged(grabbing: Boolean)`、
+  `ExecBridge.onDirectInputEnable()` 存在时会被调用，不存在则静默跳过。
+- `getContentScale()` 通过反射读 `Resources.getSystem().displayMetrics.density`，失败返回
+  `1.0f`；不是 `densityDpi`。
+- 手柄由启动器调用 `setGamepadButton/Axis/resetGamepad` 写入 `gamepadState`
+  （buttons 15 字节、axes 6 个 float），越界忽略；`KEYCODE_BUTTON_*` 映射由 Kotlin 层做。
+- 局限：`awt_bridge` / Caciocavallo 未编入；`net.kdt.pojavlaunch.Logger/ExitActivity` 的旧
+  JNI 入口只做空/可选兼容，不会因缺类失败；`VMLauncher.launchJVM` 入口保留但不属于
+  `ExecBridge` 契约，启动器若自行启动 JVM 需自行调用/忽略。

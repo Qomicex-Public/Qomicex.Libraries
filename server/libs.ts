@@ -2,11 +2,13 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Hono } from 'hono'
 import { publishDir, upstreamBase } from './manifest.js'
+import { findPojavexecAsset } from './pojavexec.js'
 import { findRendererAsset } from './renderer.js'
 
 export const routes = new Hono()
 
-// GET /file/<lib>/<artifact>/<version>/<file>.jar  （以及 /file/renderers/<renderer>/<version>/<abi>/<name>）
+// GET /file/<lib>/<artifact>/<version>/<file>.jar
+// 以及 /file/renderers/<renderer>/<version>/<abi>/<name>、/file/pojavexec/<version>/<abi>/<name>
 routes.get('/file/*', async (c) => {
   let rel: string
   try {
@@ -16,7 +18,7 @@ routes.get('/file/*', async (c) => {
   }
   if (rel.includes('..')) return c.json({ error: 'bad path' }, 400)
 
-  if (rel.startsWith('renderers/')) {
+  if (rel.startsWith('renderers/') || rel.startsWith('pojavexec/')) {
     // 仓内小文件（LICENSE 等）直接读本地；.so 走 Release 代理
     const local = await readFile(join(publishDir(), rel)).catch(() => null)
     if (local) {
@@ -25,7 +27,9 @@ routes.get('/file/*', async (c) => {
         headers: { 'content-type': type, 'cache-control': 'public, max-age=86400' },
       })
     }
-    const asset = await findRendererAsset(rel)
+    const asset = rel.startsWith('renderers/')
+      ? await findRendererAsset(rel)
+      : await findPojavexecAsset(rel)
     if (!asset) return c.json({ error: 'not found', path: rel }, 404)
     const range = c.req.header('range')
     const upstream = await fetch(asset.url, {

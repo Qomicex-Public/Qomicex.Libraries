@@ -12,7 +12,8 @@ Qomicex 公共库集合，以及为 Minecraft 在**非官方平台**（linux-arm
 | https://libraries.qomicex.cn/api/adaptation?os=freebsd&arch=arm64 | 平台适配列表：要加/要删的库、要替换的 jar、JVM 参数 |
 | https://libraries.qomicex.cn/api/runtime?os=android&arch=arm64&java=21 | Android JRE 下载描述（Release 镜像） |
 | https://libraries.qomicex.cn/api/renderer?os=android&arch=arm64 | Android GL 渲染器列表（`ng-gl4es` 等，文件走 Release） |
-| https://libraries.qomicex.cn/file/&lt;path&gt; | 直接下载 jar / 渲染器文件 |
+| https://libraries.qomicex.cn/api/pojavexec?os=android&arch=arm64 | Android `libpojavexec.so` 下载列表（Pojav JNI 适配 `ExecBridge`，文件走 Release） |
+| https://libraries.qomicex.cn/file/&lt;path&gt; | 直接下载 jar / 渲染器 / libpojavexec 文件 |
 
 仓库内的 `publish/manifest.json` 是等价快照（`url` 指向 GitHub raw）。接口实现见 [`server/`](server/)，说明见 [docs/api.md](docs/api.md)。
 
@@ -26,6 +27,7 @@ Qomicex 公共库集合，以及为 Minecraft 在**非官方平台**（linux-arm
 | `src/lwjgl` | https://github.com/LWJGL/lwjgl | git submodule（LWJGL 2.9.x，暂未构建） |
 | `src/lwjgl3-android` | https://github.com/PojavLauncherTeam/lwjgl3 | **源码内联**（vendored），分支 `wip/rebase_3.3.3`，LWJGL 3.3.3 |
 | `src/glfw-stub` | https://github.com/PojavLauncherTeam/PojavLauncher（`jre_lwjgl3glfw`） | **源码内联**，Android GLFW Java 替身（3.4.x 方法已补），见 [docs/glfw-stub.md](docs/glfw-stub.md) |
+| `src/pojavexec` | https://github.com/PojavLauncherTeam/PojavLauncher（`v3_openjdk` 的 `app_pojavlauncher/src/main/jni`） | **源码内联 + 适配**，Android `libpojavexec.so`（`com.qomicex.platform.ExecBridge`，LGPL-3.0-only），见 [docs/exec-bridge.md](docs/exec-bridge.md) |
 
 `src/lwjgl3-android` 直接复制源码入库，只改了一处：`ci_build_android.bash` 的 libffi 从 3.4.6 提到 3.8.0（可用 `LIBFFI_VERSION` 覆盖）。
 
