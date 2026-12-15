@@ -2,6 +2,8 @@
 
 目标：让 Minecraft 在各平台上拿到可用的 LWJGL natives。
 
+> **MC 26.1–26.2 用 LWJGL 3.4.1**（仍是 GLFW + OpenGL 默认，26.2 起带 shaderc / spvc / vma / vulkan）：natives 按同一套模块补 3.4.1（Android 无 glfw natives）；构建/workflow 见 `.github/workflows/build-lwjgl3-341.yml`。
+>
 > **MC 26.3 起换成 LWJGL 3.4.3 + SDL**：`lwjgl-glfw` 已从依赖里移除，改为 `lwjgl-sdl`，另外新增 `jemalloc` / `freetype` / `shaderc` / `spvc` / `vma`。仓库已切到 3.4.3，`glfw` 仍然保留给 ≤1.21.x。
 
 | 平台 | 现状 | 结论 |

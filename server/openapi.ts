@@ -59,7 +59,7 @@ export const spec = {
         tags: ['libs'],
         summary: '平台适配列表',
         description:
-          '按平台给出接进 Minecraft 需要的东西：`libraries` 直接 append 进 version json，`remove` 告诉启动器删哪些 natives（同 group、classifier 不等于 `classifierKeep` 的），`replace` 是同坐标替换（FreeBSD + 3.3.3 的 core Java jar），`jvm` / `env` 是平台相关参数（安卓的 `env` 带 `rules`，按 renderer 选择）。`versions.legacy` 是 MC ≤1.12.2 的方案（3.3.3 natives + lwjglx）。',
+          '按平台给出接进 Minecraft 需要的东西：`libraries` 直接 append 进 version json，`remove` 告诉启动器删哪些 natives（同 group、classifier 不等于 `classifierKeep` 的），`replace` 是同坐标替换（仅 FreeBSD + 3.3.3 需要换 core Java jar；3.4.1 / 3.4.3 上游 Java jar 已带 FreeBSD），`jvm` / `env` 是平台相关参数（安卓的 `env` 带 `rules`，按 renderer 选择）。`versions` 按 `3.3.3`（≤1.21.11）、`3.4.1`（26.1–26.2）、`3.4.3`（26.3+）给出；`versions.legacy` 是 MC ≤1.12.2 的方案（3.3.3 natives + lwjglx，仅当该平台有 3.3.3 natives 时出现）。',
         parameters: [
           { name: 'os', in: 'query', required: true, schema: { type: 'string', enum: ['linux', 'windows', 'osx', 'freebsd', 'android'] } },
           {
@@ -72,8 +72,8 @@ export const spec = {
           {
             name: 'version',
             in: 'query',
-            schema: { type: 'string', enum: ['3.3.3', '3.4.3', 'legacy'] },
-            description: '只返回某一条线；省略则三条都给',
+            schema: { type: 'string', enum: ['3.3.3', '3.4.1', '3.4.3', 'legacy'] },
+            description: '只返回某一条线（3.4.1 对应 MC 26.1–26.2）；省略则全部给',
           },
         ],
         responses: {

@@ -15,10 +15,28 @@ const javaRel = 'lwjgl/lwjgl/3.5.0/lwjgl-3.5.0.jar'
 const loongRel = 'lwjgl/lwjgl-natives-linux-loongarch64/3.5.0/lwjgl-natives-linux-loongarch64-3.5.0.jar'
 const x64Rel = 'lwjgl/lwjgl-natives-linux-x64/3.5.0/lwjgl-natives-linux-x64-3.5.0.jar'
 const freebsdRel = 'lwjgl/lwjgl-natives-freebsd-arm64/3.3.3/lwjgl-natives-freebsd-arm64-3.3.3.jar'
+const freebsd341Rel = 'lwjgl/lwjgl-natives-freebsd-arm64/3.4.1/lwjgl-natives-freebsd-arm64-3.4.1.jar'
+const loong341Rel = 'lwjgl/lwjgl-natives-linux-loongarch64/3.4.1/lwjgl-natives-linux-loongarch64-3.4.1.jar'
 const androidRel = 'lwjgl/lwjgl-natives-android-arm64/3.4.3/lwjgl-natives-android-arm64-3.4.3.jar'
+const android333Rel = 'lwjgl/lwjgl-natives-android-arm64/3.3.3/lwjgl-natives-android-arm64-3.3.3.jar'
+const androidGlfw333Rel = 'lwjgl/lwjgl-glfw-natives-android-arm64/3.3.3/lwjgl-glfw-natives-android-arm64-3.3.3.jar'
 const core333Rel = 'lwjgl/lwjgl/3.3.3/lwjgl-3.3.3.jar'
+const core341Rel = 'lwjgl/lwjgl/3.4.1/lwjgl-3.4.1.jar'
 const lwjglxRel = 'lwjgl/lwjgl-lwjglx/3.3.3/lwjgl-lwjglx-3.3.3.jar'
-for (const rel of [javaRel, loongRel, x64Rel, freebsdRel, androidRel, core333Rel, lwjglxRel]) {
+for (const rel of [
+  javaRel,
+  loongRel,
+  x64Rel,
+  freebsdRel,
+  freebsd341Rel,
+  loong341Rel,
+  androidRel,
+  android333Rel,
+  androidGlfw333Rel,
+  core333Rel,
+  core341Rel,
+  lwjglxRel,
+]) {
   await mkdir(dirname(join(root, rel)), { recursive: true })
   await writeFile(join(root, rel), body)
 }
@@ -30,7 +48,7 @@ const origin = 'http://test'
 const json = async (path: string) => (await app.request(origin + path)).json()
 
 const manifest = (await json('/api/manifest.json')) as any
-assert.equal(manifest.libraries.length, 7)
+assert.equal(manifest.libraries.length, 12)
 const byPath = (p: string) => manifest.libraries.find((l: any) => l.downloads.artifact.path === p)
 const loong = byPath(loongRel)
 const x64 = byPath(x64Rel)
@@ -46,12 +64,12 @@ assert.equal(loong.downloads.artifact.url, `${origin}/file/${loongRel}`)
 assert.deepEqual(loong.rules, [{ action: 'allow', os: { name: 'linux', arch: 'loongarch64' } }])
 
 const count = async (qs: string) => ((await json(`/api/libraries${qs}`)) as any).libraries.length
-assert.equal(await count('?os=linux'), 2)
+assert.equal(await count('?os=linux'), 3)
 assert.equal(await count('?os=windows'), 0)
-assert.equal(await count('?arch=loongarch64'), 1)
+assert.equal(await count('?arch=loongarch64'), 2)
 assert.equal(await count('?arch=x64'), 1)
-assert.equal(await count('?arch=ARM64'), 2) // 大小写不敏感
-assert.equal(await count('?arch=arm64'), 2)
+assert.equal(await count('?arch=ARM64'), 5) // 大小写不敏感
+assert.equal(await count('?arch=arm64'), 5)
 assert.equal(await count('?os=linux&arch=x64&q=lwjgl'), 1)
 
 // manifest 的 natives 条目在 rules[].os 里带 arch；Java jar 没有 rules
@@ -69,10 +87,24 @@ assert.equal(fb.versions['3.3.3'].libraries[0].name, 'org.lwjgl:lwjgl:3.3.3:nati
 assert.equal(fb.versions['3.3.3'].replace[0].name, 'org.lwjgl:lwjgl:3.3.3')
 assert.equal(fb.versions['3.3.3'].remove.classifierKeep, 'natives-freebsd-arm64')
 assert.deepEqual(fb.versions['3.3.3'].jvm, [])
+assert.deepEqual(Object.keys(fb.versions), ['3.3.3', '3.4.1', 'legacy'])
+assert.equal(fb.versions['3.4.1'].libraries.length, 1)
+assert.equal(fb.versions['3.4.1'].libraries[0].name, 'org.lwjgl:lwjgl:3.4.1:natives-freebsd-arm64')
+assert.deepEqual(fb.versions['3.4.1'].replace, []) // 3.4.1 上游 Java jar 已带 FreeBSD
+assert.equal(fb.versions['3.4.1'].remove.classifierKeep, 'natives-freebsd-arm64')
 assert.equal(fb.versions['3.4.3'], undefined)
 assert.equal(fb.versions.legacy.libraries.length, 3) // 1 natives + core jar + lwjglx
 assert.ok(fb.versions.legacy.remove.coordinates.includes('org.lwjgl.lwjgl:lwjgl:2.9.3'))
 assert.ok(fb.versions.legacy.remove.pattern.startsWith('^org\\.lwjgl\\.lwjgl:'))
+
+const fb341 = (await json('/api/adaptation?os=freebsd&arch=arm64&version=3.4.1')) as any
+assert.deepEqual(Object.keys(fb341.versions), ['3.4.1']) // 过滤生效，不带 legacy
+assert.equal(fb341.versions['3.4.1'].libraries.length, 1)
+assert.deepEqual(fb341.versions['3.4.1'].replace, [])
+
+const loong341 = (await json('/api/adaptation?os=linux&arch=loongarch64')) as any
+assert.deepEqual(Object.keys(loong341.versions), ['3.4.1']) // 没有 3.3.3 natives → 无 legacy
+assert.equal(loong341.versions['3.4.1'].libraries[0].name, 'org.lwjgl:lwjgl:3.4.1:natives-linux-loongarch64')
 
 const alias = (await json('/api/adaptation?os=freebsd&arch=aarch64')) as any
 assert.equal(alias.platform.arch, 'arm64')
@@ -82,6 +114,17 @@ assert.equal(android.versions['3.4.3'].libraries.length, 1)
 assert.deepEqual(android.versions['3.4.3'].jvm, ['-Dorg.lwjgl.opengl.libname=${render_library}'])
 assert.ok(android.versions['3.4.3'].env.some((e: any) => e.rules[0].renderer === 'gl4es'))
 assert.equal(android.versions.legacy, undefined)
+
+// Android 的 glfw 没有 natives：即使 publish 里有残留也不下发
+const androidAll = (await json('/api/adaptation?os=android&arch=arm64')) as any
+assert.deepEqual(Object.keys(androidAll.versions), ['3.3.3', '3.4.3', 'legacy'])
+assert.deepEqual(
+  androidAll.versions['3.3.3'].libraries.map((l: any) => l.name),
+  ['org.lwjgl:lwjgl:3.3.3:natives-android-arm64'],
+)
+assert.ok(
+  androidAll.versions.legacy.libraries.every((l: any) => !(l.name.includes('lwjgl-glfw:') && l.name.includes(':natives-'))),
+)
 
 const adapt = (qs: string) => app.request(`${origin}/api/adaptation${qs}`)
 assert.equal((await adapt('?os=freebsd')).status, 400)

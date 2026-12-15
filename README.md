@@ -62,19 +62,22 @@ publish/lwjgl/lwjgl-opengl-natives-android-arm64/3.3.3/lwjgl-opengl-natives-andr
 | linux-loongarch64 | 3.4.3 | 11 | 交叉编译 + 补丁，上游不支持 |
 | freebsd-x64 | 3.4.3 | 11 | FreeBSD VM 内构建 |
 | freebsd-arm64 | 3.4.3 | 11 | x86 上交叉编译到 FreeBSD arm64 |
+| linux-x64 / arm64 / loongarch64 | **3.4.1** | 11 | MC 26.1–26.2；Java jar 用 Maven 上游 |
+| freebsd-x64 / arm64 | **3.4.1** | 11 | MC 26.1–26.2；Java jar 用 Maven 上游（自带 FreeBSD 分支） |
+| android-arm64 / arm32 / x64 | **3.4.1** | 10 | MC 26.1–26.2；**无 glfw natives**（用 Pojav 纯 Java 替身） |
 | freebsd-x64 / arm64 | **3.3.3** | 8 | 把 3.4.3 的 FreeBSD 支持回移植（`patches/lwjgl3-333-freebsd.patch`） |
-| android-arm64 / arm32 / x64 | **3.3.3** | 13 | MC ≤1.21.x（OpenGL + GLFW + Pojav 的 LWJGLX） |
+| android-arm64 / arm32 / x64 | **3.3.3** | 12 | MC ≤1.21.x（OpenGL + GLFW + Pojav 的 LWJGLX；glfw 用 Java 替身） |
 | android-arm64 / arm32 / x64 | **3.4.3** | 10 | MC 26.3+（Vulkan + SDL；opengl 仅供 GL fallback） |
 
-版本不能混用：MC 的 version JSON 里 LWJGL 版本是写死的（≤1.21.11 → 3.3.3，26.3+ → 3.4.3），natives 必须和 Java 侧同版本。
+版本不能混用：MC 的 version JSON 里 LWJGL 版本是写死的（≤1.21.11 → 3.3.3，26.1–26.2 → 3.4.1，26.3+ → 3.4.3），natives 必须和 Java 侧同版本。
 
 发布的模块跟着 MC 的依赖走：
 
 | 模块 | 覆盖 |
 | --- | --- |
 | `lwjgl` `lwjgl-opengl` `lwjgl-openal` `lwjgl-stb` | 所有版本 |
-| `lwjgl-glfw` | MC ≤1.21.x |
-| `lwjgl-sdl` `lwjgl-jemalloc` `lwjgl-freetype` `lwjgl-shaderc` `lwjgl-spvc` `lwjgl-vma` `lwjgl-vulkan` | MC 26.3+（26.3 已移除 glfw） |
+| `lwjgl-glfw` | MC ≤1.21.11、26.1–26.2（Android 上没有 natives，用 Java 替身） |
+| `lwjgl-sdl` `lwjgl-jemalloc` `lwjgl-freetype` `lwjgl-shaderc` `lwjgl-spvc` `lwjgl-vma` `lwjgl-vulkan` | MC 26.3+（26.3 起移除 glfw；shaderc/spvc/vma/vulkan 26.2 起出现） |
 
 natives jar 内是官方结构：`lib*.so` + `lib*.so.sha1` + `lib*.so.git` + 带 `LWJGL-Platform` 的 `META-INF/MANIFEST.MF`。
 Java jar 是多版本 jar：基座（JDK 8）+ `META-INF/versions/11` + `META-INF/versions/25`（FFM 后端）。

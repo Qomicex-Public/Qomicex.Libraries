@@ -11,7 +11,7 @@
 | `GET /api` | 端点清单 |
 | `GET /api/manifest.json` | 完整 manifest，Minecraft `libraries` 格式；`downloads.artifact.url` 改写为 `<本服务>/file/<path>`，natives 条目带 `arch` |
 | `GET /api/libraries?os=linux&arch=x64&q=lwjgl` | 过滤后的 manifest（`os` 匹配 `rules[].os.name`，`arch` 读 `rules[].os.arch`，`q` 是 name 子串） |
-| `GET /api/adaptation?os=freebsd&arch=arm64` | 平台适配列表：`versions` 下按 `3.3.3` / `3.4.3` / `legacy` 给出要加的库、要删的库、要替换的 jar、JVM 参数 |
+| `GET /api/adaptation?os=freebsd&arch=arm64` | 平台适配列表：`versions` 下按 `3.3.3` / `3.4.1` / `3.4.3` / `legacy` 给出要加的库、要删的库、要替换的 jar、JVM 参数（`3.4.1` 对应 MC 26.1–26.2） |
 | `GET /api/runtime?os=android&arch=arm64&java=21` | Android JRE 的下载描述（`universal` + `bin-<abi>` 两部分）；只对 Android 提供 |
 | `GET /runtime/<file>` | 下载 JRE 分片，转发本仓库 Release 资产，支持 Range |
 | `GET /file/<path>` | 下载 jar；本地 `publish/<path>` 存在就直接返回，否则代理上游 |
@@ -26,7 +26,7 @@
 
 ## 平台适配（/api/adaptation）
 
-`os` + `arch` 必填，`arch` 接受别名（`x86_64` / `amd64` → `x64`，`aarch64` / `arm64-v8a` → `arm64`，`armeabi-v7a` / `armv7l` → `arm32`，`loong64` → `loongarch64`）。可选 `version=3.3.3|3.4.3|legacy` 只取一条线。
+`os` + `arch` 必填，`arch` 接受别名（`x86_64` / `amd64` → `x64`，`aarch64` / `arm64-v8a` → `arm64`，`armeabi-v7a` / `armv7l` → `arm32`，`loong64` → `loongarch64`）。可选 `version=3.3.3|3.4.1|3.4.3|legacy` 只取一条线；`3.4.1` 对应 MC 26.1–26.2。
 
 ```json
 {
@@ -38,6 +38,7 @@
       "remove":    { "group": "org.lwjgl", "classifierKeep": "natives-freebsd-arm64" },
       "jvm": [], "env": []
     },
+    "3.4.1": { "libraries": ["…"], "replace": [], "remove": { "…": "同上" }, "jvm": [], "env": [] },
     "3.4.3": { "libraries": ["…"], "replace": [], "remove": { "…": "同上" }, "jvm": [], "env": [] },
     "legacy": {
       "libraries": [ /* 3.3.3 natives + lwjglx + lwjgl/opengl/openal/glfw 的 Java jar */ ],
@@ -60,11 +61,11 @@
 | --- | --- |
 | `libraries` | 原样 append 进 version json 的 `libraries`（url 已改写为 `/file/<path>`） |
 | `remove` | 删掉同 `group` 下带 classifier、且 classifier ≠ `classifierKeep` 的条目；`legacy` 另外按 `coordinates` / `pattern` 删 LWJGL2 |
-| `replace` | 同坐标覆盖（坐标相同、URL 指向本服务的条目） |
+| `replace` | 同坐标覆盖（坐标相同、URL 指向本服务的条目）；只有 FreeBSD + 3.3.3 非空，3.4.1 / 3.4.3 上游 Java jar 已带 FreeBSD 分支 |
 | `jvm` | 追加 JVM 参数；`${render_library}` 由启动器按当前渲染器替换 |
 | `env` | 带 `rules` 的环境变量组，按 `renderer`（`gl4es` / `zink`）挑一组 |
 
-`os` + `arch` 组合没有产物时返回 404 + `available`（实际存在的 classifier 列表）；参数缺失/未知返回 400 + `supported`。
+`os` + `arch` 组合没有产物时返回 404 + `available`（实际存在的 classifier 列表）；参数缺失/未知返回 400 + `supported`。`legacy` 只在平台有 3.3.3 natives 时出现；Android 不返回 `lwjgl-glfw` natives（由启动器的纯 Java 替身提供）。
 
 ## Android 运行时（/api/runtime）
 
