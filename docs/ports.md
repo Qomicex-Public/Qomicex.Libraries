@@ -266,3 +266,11 @@ liblwjgl.so.git          产出该库的源码 revision
 ## 接进 Minecraft
 
 删哪些库、加哪些、传什么 JVM 参数，见 [minecraft-adapter.md](minecraft-adapter.md)。
+
+## Android GLFW 替身
+
+Android 没有可用的原生 GLFW（LWJGL 的 `libglfw.so` 是从 build.lwjgl.org 下载的 Linux glibc 预编译；
+3.3.3 早期误打进 `natives-android-*` 的三个坏包已删除）。改用纯 Java 替身
+`org.lwjgl:lwjgl-glfw-classes`（3.3.3 / 3.4.1 / 3.4.3；源码 `src/glfw-stub`，源自 Pojav `jre_lwjgl3glfw` +
+3.4.x 的 8 个方法），启动器桥 `com.qomicex.platform.ExecBridge` 见
+[glfw-stub.md](glfw-stub.md) 与 [exec-bridge.md](exec-bridge.md)。

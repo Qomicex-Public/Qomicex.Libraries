@@ -285,7 +285,13 @@ org.lwjgl:lwjgl-vulkan:3.4.3                       ← 只有 Java jar，没有 
 
 ### glfw：纯 Java 替身，不是 natives
 
-Android 没有可用的 glfw natives，**不要再给 Android 下发 `natives-android-*` 的 `lwjgl-glfw`**（3.3.3 的坏包已移除，`/api/adaptation` 也会把它过滤掉）。Android 的 glfw 是 Pojav 的纯 Java 替身（`jre_lwjgl3glfw` / `lwjgl-glfw-classes.jar`），需要启动器提供 `libpojavexec` 才能调回 launcher 的窗口/输入实现。
+Android 没有可用的 glfw natives，**不要再给 Android 下发 `natives-android-*` 的 `lwjgl-glfw`**（3.3.3 的坏包已移除，`/api/adaptation` 也会把它过滤掉）。Android 的 glfw 用本仓库发布的纯 Java 替身：
+
+- **删** `org.lwjgl:lwjgl-glfw:<ver>`（官方 Java jar）+ 它的 Android natives
+- **加** `org.lwjgl:lwjgl-glfw-classes:<ver>`（`publish/lwjgl/lwjgl-glfw-classes/<ver>/lwjgl-glfw-classes-<ver>.jar`，有 3.3.3 / 3.4.1 / 3.4.3 三个版本）
+- 需要 `libpojavexec.so` 提供 JVM 侧 native + 启动器桥 `com.qomicex.platform.ExecBridge`
+
+替身完整说明见 [glfw-stub.md](glfw-stub.md)，启动器桥的 17 个方法清单见 [exec-bridge.md](exec-bridge.md)。`/api/adaptation` 对 Android 已自动把替身放进 `libraries`、把官方 `lwjgl-glfw` 放进 `remove.coordinates`。
 
 3.4.x 的替身比 3.3.3 多 8 个方法，26.1–26.2 要用带这些方法的版本：
 

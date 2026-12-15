@@ -60,12 +60,14 @@
 | 字段 | 启动器怎么做 |
 | --- | --- |
 | `libraries` | 原样 append 进 version json 的 `libraries`（url 已改写为 `/file/<path>`） |
-| `remove` | 删掉同 `group` 下带 classifier、且 classifier ≠ `classifierKeep` 的条目；`legacy` 另外按 `coordinates` / `pattern` 删 LWJGL2 |
+| `remove` | 删掉同 `group` 下带 classifier、且 classifier ≠ `classifierKeep` 的条目；`coordinates` 是精确坐标删除列表（Android 用它删官方 `org.lwjgl:lwjgl-glfw:<ver>` Java jar；`legacy` 用它删 LWJGL2），`pattern` 是 legacy 的兜底正则 |
 | `replace` | 同坐标覆盖（坐标相同、URL 指向本服务的条目）；只有 FreeBSD + 3.3.3 非空，3.4.1 / 3.4.3 上游 Java jar 已带 FreeBSD 分支 |
 | `jvm` | 追加 JVM 参数；`${render_library}` 由启动器按当前渲染器替换 |
 | `env` | 带 `rules` 的环境变量组，按 `renderer`（`gl4es` / `zink`）挑一组 |
 
-`os` + `arch` 组合没有产物时返回 404 + `available`（实际存在的 classifier 列表）；参数缺失/未知返回 400 + `supported`。`legacy` 只在平台有 3.3.3 natives 时出现；Android 不返回 `lwjgl-glfw` natives（由启动器的纯 Java 替身提供）。
+`os` + `arch` 组合没有产物时返回 404 + `available`（实际存在的 classifier 列表）；参数缺失/未知返回 400 + `supported`。`legacy` 只在平台有 3.3.3 natives 时出现。
+
+Android 特殊处理：不返回 `lwjgl-glfw` natives，`libraries` 里追加纯 Java 替身 `org.lwjgl:lwjgl-glfw-classes:<ver>`，`remove.coordinates` 里给出要删的官方 `org.lwjgl:lwjgl-glfw:<ver>`（包括 legacy 把官方 glfw jar 换成 `lwjgl-glfw-classes:3.3.3`）。替身说明见 [glfw-stub.md](glfw-stub.md)，启动器桥见 [exec-bridge.md](exec-bridge.md)。
 
 ## Android 运行时（/api/runtime）
 

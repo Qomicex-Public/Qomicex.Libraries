@@ -20,6 +20,7 @@ const loong341Rel = 'lwjgl/lwjgl-natives-linux-loongarch64/3.4.1/lwjgl-natives-l
 const androidRel = 'lwjgl/lwjgl-natives-android-arm64/3.4.3/lwjgl-natives-android-arm64-3.4.3.jar'
 const android333Rel = 'lwjgl/lwjgl-natives-android-arm64/3.3.3/lwjgl-natives-android-arm64-3.3.3.jar'
 const androidGlfw333Rel = 'lwjgl/lwjgl-glfw-natives-android-arm64/3.3.3/lwjgl-glfw-natives-android-arm64-3.3.3.jar'
+const glfwStub333Rel = 'lwjgl/lwjgl-glfw-classes/3.3.3/lwjgl-glfw-classes-3.3.3.jar'
 const core333Rel = 'lwjgl/lwjgl/3.3.3/lwjgl-3.3.3.jar'
 const core341Rel = 'lwjgl/lwjgl/3.4.1/lwjgl-3.4.1.jar'
 const lwjglxRel = 'lwjgl/lwjgl-lwjglx/3.3.3/lwjgl-lwjglx-3.3.3.jar'
@@ -33,6 +34,7 @@ for (const rel of [
   androidRel,
   android333Rel,
   androidGlfw333Rel,
+  glfwStub333Rel,
   core333Rel,
   core341Rel,
   lwjglxRel,
@@ -48,7 +50,7 @@ const origin = 'http://test'
 const json = async (path: string) => (await app.request(origin + path)).json()
 
 const manifest = (await json('/api/manifest.json')) as any
-assert.equal(manifest.libraries.length, 12)
+assert.equal(manifest.libraries.length, 13)
 const byPath = (p: string) => manifest.libraries.find((l: any) => l.downloads.artifact.path === p)
 const loong = byPath(loongRel)
 const x64 = byPath(x64Rel)
@@ -120,11 +122,16 @@ const androidAll = (await json('/api/adaptation?os=android&arch=arm64')) as any
 assert.deepEqual(Object.keys(androidAll.versions), ['3.3.3', '3.4.3', 'legacy'])
 assert.deepEqual(
   androidAll.versions['3.3.3'].libraries.map((l: any) => l.name),
-  ['org.lwjgl:lwjgl:3.3.3:natives-android-arm64'],
+  ['org.lwjgl:lwjgl:3.3.3:natives-android-arm64', 'org.lwjgl:lwjgl-glfw-classes:3.3.3'],
 )
+assert.deepEqual(androidAll.versions['3.3.3'].remove.coordinates, ['org.lwjgl:lwjgl-glfw:3.3.3'])
+assert.deepEqual(android.versions['3.4.3'].remove.coordinates, ['org.lwjgl:lwjgl-glfw:3.4.3'])
 assert.ok(
   androidAll.versions.legacy.libraries.every((l: any) => !(l.name.includes('lwjgl-glfw:') && l.name.includes(':natives-'))),
 )
+assert.ok(androidAll.versions.legacy.libraries.some((l: any) => l.name === 'org.lwjgl:lwjgl-glfw-classes:3.3.3'))
+assert.ok(androidAll.versions.legacy.libraries.every((l: any) => l.name !== 'org.lwjgl:lwjgl-glfw:3.3.3'))
+assert.equal(fb.versions['3.3.3'].remove.coordinates, undefined)
 
 const adapt = (qs: string) => app.request(`${origin}/api/adaptation${qs}`)
 assert.equal((await adapt('?os=freebsd')).status, 400)

@@ -162,10 +162,16 @@ routes.get('/api/adaptation', async (c) => {
     if (only && only !== version) continue
     const natives = nativesFor(libs, version, classifier)
     if (!natives.length) continue
+    // Android 的 lwjgl-glfw 用纯 Java 替身 jar（lwjgl-glfw-classes），官方 Java jar 与 natives 都要删掉
+    const glfwStub = os === 'android' ? javaFor(libs, [`${group()}:lwjgl-glfw-classes:${version}`]) : []
     versions[version] = {
-      libraries: withOrigin(natives, origin),
+      libraries: withOrigin([...natives, ...glfwStub], origin),
       replace: withOrigin(replaceFor(libs, version, os), origin),
-      remove: { group: group(), classifierKeep: classifier },
+      remove: {
+        group: group(),
+        classifierKeep: classifier,
+        ...(os === 'android' ? { coordinates: [`${group()}:lwjgl-glfw:${version}`] } : {}),
+      },
       jvm: jvmFor(os),
       env: envFor(os),
     }
@@ -174,8 +180,12 @@ routes.get('/api/adaptation', async (c) => {
   if (!only || only === 'legacy') {
     const natives = nativesFor(libs, '3.3.3', classifier)
     if (natives.length) {
+      const legacyJava =
+        os === 'android'
+          ? [...LEGACY_JAVA.filter((n) => n !== `${group()}:lwjgl-glfw:3.3.3`), `${group()}:lwjgl-glfw-classes:3.3.3`]
+          : LEGACY_JAVA
       versions.legacy = {
-        libraries: withOrigin([...natives, ...javaFor(libs, LEGACY_JAVA)], origin),
+        libraries: withOrigin([...natives, ...javaFor(libs, legacyJava)], origin),
         replace: [],
         remove: {
           group: group(),

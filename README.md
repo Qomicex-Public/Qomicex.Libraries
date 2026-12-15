@@ -24,6 +24,7 @@ Qomicex 公共库集合，以及为 Minecraft 在**非官方平台**（linux-arm
 | `src/lwjgl3` | https://github.com/LWJGL/lwjgl3 | git submodule，**tag `3.4.3`**（对齐 MC 26.3+） |
 | `src/lwjgl` | https://github.com/LWJGL/lwjgl | git submodule（LWJGL 2.9.x，暂未构建） |
 | `src/lwjgl3-android` | https://github.com/PojavLauncherTeam/lwjgl3 | **源码内联**（vendored），分支 `wip/rebase_3.3.3`，LWJGL 3.3.3 |
+| `src/glfw-stub` | https://github.com/PojavLauncherTeam/PojavLauncher（`jre_lwjgl3glfw`） | **源码内联**，Android GLFW Java 替身（3.4.x 方法已补），见 [docs/glfw-stub.md](docs/glfw-stub.md) |
 
 `src/lwjgl3-android` 直接复制源码入库，只改了一处：`ci_build_android.bash` 的 libffi 从 3.4.6 提到 3.8.0（可用 `LIBFFI_VERSION` 覆盖）。
 
@@ -40,7 +41,7 @@ git submodule update --init    # 只影响 src/lwjgl 和 src/lwjgl3
 | `workflow/` | 构建/打包脚本，CI 和本地都直接用 |
 | `patches/` | 打给 submodule 的补丁（loongarch64、android 3.4.3） |
 | `server/` | Vercel 上的 Hono 接口（manifest / jar 下载 / 文档） |
-| `docs/` | [平台支持现状](docs/ports.md)、[API 说明](docs/api.md) |
+| `docs/` | [平台支持现状](docs/ports.md)、[API 说明](docs/api.md)、[MC 适配指南](docs/minecraft-adapter.md)、[Android GLFW 替身](docs/glfw-stub.md)、[Android 启动器桥](docs/exec-bridge.md) |
 
 ## 产物布局
 
@@ -76,7 +77,7 @@ publish/lwjgl/lwjgl-opengl-natives-android-arm64/3.3.3/lwjgl-opengl-natives-andr
 | 模块 | 覆盖 |
 | --- | --- |
 | `lwjgl` `lwjgl-opengl` `lwjgl-openal` `lwjgl-stb` | 所有版本 |
-| `lwjgl-glfw` | MC ≤1.21.11、26.1–26.2（Android 上没有 natives，用 Java 替身） |
+| `lwjgl-glfw` | MC ≤1.21.11、26.1–26.2（Android 上没有 natives，改用 `lwjgl-glfw-classes` Java 替身，见 [docs/glfw-stub.md](docs/glfw-stub.md)） |
 | `lwjgl-sdl` `lwjgl-jemalloc` `lwjgl-freetype` `lwjgl-shaderc` `lwjgl-spvc` `lwjgl-vma` `lwjgl-vulkan` | MC 26.3+（26.3 起移除 glfw；shaderc/spvc/vma/vulkan 26.2 起出现） |
 
 natives jar 内是官方结构：`lib*.so` + `lib*.so.sha1` + `lib*.so.git` + 带 `LWJGL-Platform` 的 `META-INF/MANIFEST.MF`。
