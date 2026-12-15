@@ -16,7 +16,7 @@
 | Android arm64 | `natives-android-arm64` | 所有 `natives-*` | 该版本模块的 `natives-android-arm64` | `-Dorg.lwjgl.opengl.libname=<渲染器.so>` |
 | Android arm32 / x64 | `natives-android-arm32` / `-x64` | 同上 | 同上 | 同上 |
 
-**Java jar 一般不动**（MC 的 version json 里已经声明了 `org.lwjgl:*` 的 Java jar，从 Mojang CDN / Maven 下就行），**只换 natives**。三个例外：**FreeBSD 还要换 core 的 Java jar**（上游 3.3.3 没有 freebsd 分支）、26.4、≤1.12.2，见对应小节。
+**Java jar 一般不动**（MC 的 version json 里已经声明了 `org.lwjgl:*` 的 Java jar，从 Mojang CDN / Maven 下就行），**只换 natives**。三个例外：**FreeBSD 还要换 core 的 Java jar**（上游 3.3.3 没有 freebsd 分支）、26.4、≤1.12.2，见对应小节。3.4.1 的 Java jar 直接用 Maven 上游的 3.4.1。26.2 的 core jar 在 Mojang json 里是 `org.lwjgl:lwjgl:3.4.1:unsafe`（没有普通 core jar），这条线未在真机验证，启动器需按 json 里的 classifier 处理。
 
 ---
 
@@ -31,13 +31,15 @@
    | 1.16.5–1.17.1 | 3.2.2 | 8 / 16 | + tinyfd |
    | 1.18–1.20.1 | 3.3.1 | 17 | 同上 |
    | 1.20.2–1.21.11 | 3.3.2 / 3.3.3 | 17 / 21 | + freetype（1.21 起） |
+   | 26.1–26.2 | 3.4.1（26.2 core 是 `:unsafe`） | 25 | lwjgl freetype glfw jemalloc openal opengl stb tinyfd；26.2 起 + shaderc spvc vma vulkan |
    | 26.3 | 3.4.3（freetype 是 `3.4.3-mojang-2.15.0`） | 25 | lwjgl freetype jemalloc openal opengl **sdl** shaderc spvc stb vma vulkan |
    | 26.4 | `3.4.3-mojang`（freetype 同上） | 25 | 同上 |
 
-   本仓库只产 **3.3.3 / 3.4.3** 两个版本线：
+   本仓库产 **3.3.3 / 3.4.1 / 3.4.3** 三个版本线（3.4.1 的 Java jar 从 Maven 上游取，本仓库只补 natives）：
 
    - `1.20.2 – 1.21.11`：直接用 3.3.3（同为 3.3.x，安全）
    - `1.13 – 1.20.1`：需要 3.1.6 / 3.2.x / 3.3.1，本仓库**没有**；拿 3.3.3 顶替属于未验证（Java jar 也得一起换），要跑就得改 `LWJGL_SRC` 自建对应 tag
+   - `26.1 / 26.2`：3.4.1；26.2 的 core jar 在 Mojang json 是 `org.lwjgl:lwjgl:3.4.1:unsafe`，整条线未做真机验证
    - `26.3 / 26.4`：3.4.3
 
 2. **natives jar 里是平铺的 `lib*.so`**（`liblwjgl.so`、`libopenal.so`…），不是 `linux/x64/liblwjgl.so` 那种分目录结构。启动器把 jar 里的东西解压到 `${natives_directory}` 即可，LWJGL 靠这两个属性找：
@@ -69,7 +71,7 @@
 | --- | --- |
 | `https://libraries.qomicex.cn/api/manifest.json` | 全量清单，Minecraft `libraries` 格式（name / path / url / sha1 / size / rules） |
 | `https://libraries.qomicex.cn/api/libraries?os=freebsd&arch=arm64` | 过滤后的清单（`os` 匹配 `rules[].os.name`，`arch` 读 `rules[].os.arch`） |
-| `https://libraries.qomicex.cn/api/adaptation?os=freebsd&arch=arm64` | **平台适配列表**：要加的库、要删的库、要替换的 Java jar、JVM 参数，按 `3.3.3` / `3.4.3` / `legacy` 分好 |
+| `https://libraries.qomicex.cn/api/adaptation?os=freebsd&arch=arm64` | **平台适配列表**：要加的库、要删的库、要替换的 Java jar、JVM 参数，按 `3.3.3` / `3.4.1` / `3.4.3` / `legacy` 分好 |
 | `https://libraries.qomicex.cn/file/<path>` | 直链下载 jar |
 
 `rules[].os` 里带 `arch`（`x64` / `arm64` / `arm32` / `loongarch64`），Java jar 没有 `rules`（不分架构、通用）。严格比较 `os.arch` 的第三方启动器需要把这个值映射成自己的写法（如 `x86_64` / `aarch64`）。
@@ -93,16 +95,16 @@
 
 各平台实际有哪些模块（`publish/` 现状）：
 
-| classifier | 3.3.3 | 3.4.3 |
-| --- | --- | --- |
-| `freebsd-x64` / `-arm64` | lwjgl freetype glfw jemalloc openal opengl stb tinyfd | + sdl shaderc spvc vma（共 12） |
-| `linux-arm64` / `linux-loongarch64` | 同 freebsd 的 8 个 | 同上 12 个 |
-| `android-arm64` / `-arm32` / `-x64` | lwjgl freetype glfw nanovg nuklear openal opengl opengles par shaderc stb tinyfd vma（13） | lwjgl freetype jemalloc openal opengl sdl shaderc spvc stb vma（10） |
-| Java jar（无 classifier） | lwjgl freetype glfw **lwjglx** openal opengl opengles stb tinyfd | + jemalloc sdl shaderc spvc vma vulkan |
+| classifier | 3.3.3 | 3.4.1 | 3.4.3 |
+| --- | --- | --- | --- |
+| `freebsd-x64` / `-arm64` | lwjgl freetype glfw jemalloc openal opengl stb tinyfd（8） | lwjgl freetype glfw jemalloc openal opengl shaderc spvc stb tinyfd vma（11） | + sdl shaderc spvc vma（共 12） |
+| `linux-arm64` / `linux-loongarch64` | 同 freebsd 的 8 个 | 同上 11 个 | 同上 12 个 |
+| `android-arm64` / `-arm32` / `-x64` | lwjgl freetype nanovg nuklear openal opengl opengles par shaderc stb tinyfd vma（12，不含 glfw） | lwjgl freetype jemalloc openal opengl shaderc spvc stb tinyfd vma（10，**无 glfw natives**） | lwjgl freetype jemalloc openal opengl sdl shaderc spvc stb vma（10） |
+| Java jar（无 classifier） | lwjgl freetype glfw **lwjglx** openal opengl opengles stb tinyfd | **用 Maven 上游 3.4.1**（本仓库不出） | + jemalloc sdl shaderc spvc vma vulkan |
 
-`lwjgl-vulkan` 只有 Java jar，**没有 natives**：非 macOS 平台的 Vulkan 由系统 `libvulkan.so` 提供，和官方一致。
+`lwjgl-vulkan` 只有 Java jar，**没有 natives**：非 macOS 平台的 Vulkan 由系统 `libvulkan.so` 提供，和官方一致（26.2 的 3.4.1、26.3+ 的 3.4.3 都一样）。
 
-3.3.3 的 Java jar 是**一套通吃**：`Platform` 里同时有 `WINDOWS / LINUX / MACOSX / FREEBSD` 四个分支，Android 走 `LINUX` 分支，所以同一份 `lwjgl-3.3.3.jar` 在 Android、FreeBSD、LoongArch 上都能用（FreeBSD 分支是本仓库回移植的，上游 3.3.3 没有）。3.4.3 的上游本身就带 FreeBSD。
+3.3.3 的 Java jar 是**一套通吃**：`Platform` 里同时有 `WINDOWS / LINUX / MACOSX / FREEBSD` 四个分支，Android 走 `LINUX` 分支，所以同一份 `lwjgl-3.3.3.jar` 在 Android、FreeBSD、LoongArch 上都能用（FreeBSD 分支是本仓库回移植的，上游 3.3.3 没有）。3.4.1 / 3.4.3 的上游本身就带 FreeBSD，Java jar 直接用 Maven 上的 3.4.1 / 3.4.3，不需要 replace。
 
 ---
 
@@ -165,11 +167,13 @@ org.lwjgl:lwjgl-stb:3.3.3:natives-freebsd-x64
 org.lwjgl:lwjgl-tinyfd:3.3.3:natives-freebsd-x64
 ```
 
-`26.3 / 26.4`（11 个模块）：把上面换成 3.4.3，`glfw`/`tinyfd` 换成 `sdl` `shaderc` `spvc` `vma`。
+`26.1 / 26.2`（11 个模块，3.4.1）：在 1.21.x 的 8 个基础上加 `shaderc` `spvc` `vma`（26.1 用不到后三个，一起加无妨）；Java jar 用 Maven 上游 3.4.1。
+
+`26.3 / 26.4`（MC 需要 10 个 natives，3.4.3）：把上面换成 3.4.3，`glfw`/`tinyfd` 换成 `sdl` `shaderc` `spvc` `vma`。
 
 arm64 机器把 `freebsd-x64` 换成 `freebsd-arm64`。
 
-**FreeBSD + 1.21.x 还要换 core 的 Java jar**（26.x 用 3.4.3，Mojang 那份本来就带 FreeBSD，不用换）：
+**FreeBSD + 1.21.x 还要换 core 的 Java jar**（26.x 用 3.4.1 / 3.4.3，Mojang / Maven 那份本来就带 FreeBSD，不用换；26.2 的 core 是 `:unsafe` 分类器）：
 
 ```
 org.lwjgl:lwjgl:3.3.3        ← 无 classifier，用本仓库这份
@@ -193,6 +197,7 @@ MC 自带的两条参数够用。出问题时才加：
 - 产物按 **FreeBSD 14.4 base** 构建，13.x 可能缺符号。
 - `libglfw.so` 依赖 X11 系系统库，`ldd` 一下看缺什么（`pkg which /usr/local/lib/libX11.so.6`）。
 - 音频走 OpenAL Soft，jar 里自带 `libopenal.so`，不用装系统包。
+- 3.4.1 / 3.4.3 上游 Java jar 已带 FreeBSD 分支，只需换 natives；3.4.1 的 natives 与 3.3.3 一样按 `freebsd-x64` / `-arm64` 提供。
 
 ---
 
@@ -212,7 +217,7 @@ Java 用原生 loongarch64 JDK（Debian loong64 的 `openjdk-21-jdk`，或 Loong
 
 ### 加
 
-`1.21.x` 把 §四 的 `natives-freebsd-x64` 换成 `natives-linux-loongarch64`（8 个模块）；`26.x` 换成 3.4.3 的 12 个里 MC 要的 11 个。
+`1.21.x` 把 §四 的 `natives-freebsd-x64` 换成 `natives-linux-loongarch64`（8 个模块）；`26.1 / 26.2` 用 3.4.1 的 11 个模块（无 sdl）；`26.3+` 用 3.4.3 里 MC 要的模块（含 sdl，publish 12 个里 MC 用 10 个 natives + vulkan Java jar）。3.4.1 / 3.4.3 的 Java jar 用上游 Maven 版本。
 
 ### JVM
 
@@ -250,17 +255,24 @@ MC ≤1.12.2 还要删 LWJGL2 那一组，见 §七。
 
 ### 加
 
-`1.21.x`（8 个模块）→ `natives-android-arm64`（或 `-arm32` / `-x64`）：
+`1.21.x`（7 个 natives，3.3.3；glfw 用 Java 替身，见下）→ `natives-android-arm64`（或 `-arm32` / `-x64`）：
 
 ```
 org.lwjgl:lwjgl:3.3.3:natives-android-arm64
 org.lwjgl:lwjgl-freetype:3.3.3:natives-android-arm64
-org.lwjgl:lwjgl-glfw:3.3.3:natives-android-arm64
 org.lwjgl:lwjgl-jemalloc:3.3.3:natives-android-arm64
 org.lwjgl:lwjgl-openal:3.3.3:natives-android-arm64
 org.lwjgl:lwjgl-opengl:3.3.3:natives-android-arm64
 org.lwjgl:lwjgl-stb:3.3.3:natives-android-arm64
 org.lwjgl:lwjgl-tinyfd:3.3.3:natives-android-arm64
+```
+
+`26.1 / 26.2`（10 个 natives，3.4.1；同样没有 glfw natives）：
+
+```
+org.lwjgl:lwjgl / lwjgl-freetype / lwjgl-jemalloc / lwjgl-openal / lwjgl-opengl
+        / lwjgl-shaderc / lwjgl-spvc / lwjgl-stb / lwjgl-tinyfd / lwjgl-vma   :natives-android-arm64
+org.lwjgl:lwjgl-vulkan:3.4.1                       ← 只有 Java jar，没有 natives
 ```
 
 `26.3 / 26.4`（11 个模块，3.4.3）：
@@ -271,6 +283,19 @@ org.lwjgl:lwjgl / lwjgl-freetype / lwjgl-jemalloc / lwjgl-openal / lwjgl-opengl
 org.lwjgl:lwjgl-vulkan:3.4.3                       ← 只有 Java jar，没有 natives
 ```
 
+### glfw：纯 Java 替身，不是 natives
+
+Android 没有可用的 glfw natives，**不要再给 Android 下发 `natives-android-*` 的 `lwjgl-glfw`**（3.3.3 的坏包已移除，`/api/adaptation` 也会把它过滤掉）。Android 的 glfw 是 Pojav 的纯 Java 替身（`jre_lwjgl3glfw` / `lwjgl-glfw-classes.jar`），需要启动器提供 `libpojavexec` 才能调回 launcher 的窗口/输入实现。
+
+3.4.x 的替身比 3.3.3 多 8 个方法，26.1–26.2 要用带这些方法的版本：
+
+```
+glfwGetWindowTitle                glfwSetPreeditCandidateCallback
+glfwSetPreeditCallback            glfwSetPreeditCursorRectangle
+glfwGetPreeditCandidate           glfwGetPreeditCursorRectangle
+glfwResetPreeditText              glfwSetIMEStatusCallback
+```
+
 ### 渲染器与 GL 版本
 
 | MC | 需要的 GL | 能用的渲染器 |
@@ -279,14 +304,15 @@ org.lwjgl:lwjgl-vulkan:3.4.3                       ← 只有 Java jar，没有 
 | 1.13–1.16 | 2.1 / 3.2 core | GL4ES（3.2 部分靠扩展）、MobileGlues |
 | 1.17–1.20 | 3.2 core | **MobileGlues** / Zink（GL4ES 上限不够） |
 | 1.21.x | 3.2 core（部分 3.3） | MobileGlues / Zink |
-| 26.x | Vulkan | 不需要渲染器，只要设备 Vulkan 驱动 |
+| 26.1–26.2 | 3.2 core（仍用 OpenGL + GLFW；26.2 起可选 Vulkan） | MobileGlues / Zink |
+| 26.3+ | Vulkan | 不需要渲染器，只要设备 Vulkan 驱动 |
 
 ### JVM 与环境变量
 
 | 参数 | 用途 |
 | --- | --- |
 | `-Dorg.lwjgl.opengl.libname=/绝对路径/libgl4es.so` | 把桌面 GL 调用接到渲染器；**用绝对路径最稳**（相对名要靠 `LD_LIBRARY_PATH`） |
-| `-Dorg.lwjgl.vulkan.libname=libvulkan.so` | 26.x，默认值就是这个，一般不用写 |
+| `-Dorg.lwjgl.vulkan.libname=libvulkan.so` | 26.2+，默认值就是这个，一般不用写 |
 | `-Djava.awt.headless=true` | 老版本 / 某些 mod 会去碰 AWT |
 | `LIBGL_ES=3`、`LIBGL_GL=21` | GL4ES：输出 GLES3、伪装 GL 2.1 |
 | `GALLIUM_DRIVER=zink`、`MESA_GL_VERSION_OVERRIDE=3.3` | Zink 路线 |
@@ -297,6 +323,8 @@ org.lwjgl:lwjgl-vulkan:3.4.3                       ← 只有 Java jar，没有 
 - `libopenal.so` 在 jar 里自带（4.5 MB），别同时复制两份到 `jniLibs`。
 - 26.4 的 natives 目录拆成了两个：`-Djava.library.path=.../java` + `-Dorg.lwjgl.system.SharedLibraryExtractPath=.../lwjgl`，LWJGL 的 jar 要解到 `/lwjgl` 那一侧。
 - arm32 的 natives 必须配 32 位 JVM，混了会报 `wrong ELF class: ELFCLASS32`。
+- 26.2 的 core jar 坐标是 `org.lwjgl:lwjgl:3.4.1:unsafe`（Mojang json 如此），不要去找普通 `lwjgl-3.4.1.jar`。
+- 3.4.1 的 Java jar 从 Maven 上游取；Android 的 glfw 用 Java 替身，别把 3.3.3 的 glfw natives 塞回来。
 
 ---
 
@@ -329,6 +357,8 @@ org.lwjgl:<上面四个模块>:3.3.3:natives-<目标 classifier>
 ```
 
 `lwjgl_util` 不需要补：`org.lwjgl.util.*` 在 lwjglx 里。
+
+Android 上 `lwjgl-glfw` 没有 natives，只保留它的 Java jar 并配 §六 的纯 Java 替身；natives 只加 lwjgl / opengl / openal 三个。
 
 ### JVM
 
@@ -367,6 +397,7 @@ unzip -p xxx-natives-freebsd-arm64.jar liblwjgl.so | head -c 20 | od -An -tx1
 ## 九、已知限制
 
 - **所有交叉产物都没在真机验证过**（FreeBSD / LoongArch / Android 只做了 ELF 头和架构校验）。
-- **1.13–1.20.1 没有对应 LWJGL 版本**（3.1.6 / 3.2.x / 3.3.1），只有 3.3.3 / 3.4.3 两个版本线。
+- **1.13–1.20.1 没有对应 LWJGL 版本**（3.1.6 / 3.2.x / 3.3.1），只有 3.3.3 / 3.4.1 / 3.4.3 三个版本线。
+- **26.1–26.2 的 3.4.1 线未做真机验证**：26.2 的 core jar 是 `org.lwjgl:lwjgl:3.4.1:unsafe`，Java jar 走 Maven 上游 3.4.1；Android 需要带新增 8 个方法的 3.4.x glfw Java 替身。
 - **26.4 的版本串是 `3.4.3-mojang`**（Mojang 自己 fork 的构建，freetype 还带 2.15.0）。推荐做法：只换 natives，Java jar 保留 Mojang 的；如果出现 JNI 不匹配再整套换成 `3.4.3`。
-- **Android 的 `opengl`** 只在 GL fallback 路径用得到；26.x 主路径是 SDL + Vulkan。
+- **Android 的 `opengl`** 只在 GL fallback 路径用得到；26.1–26.2 仍走 GLFW + OpenGL（26.2 起可选 Vulkan），26.3+ 主路径是 SDL + Vulkan。

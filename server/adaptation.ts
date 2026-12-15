@@ -20,10 +20,10 @@ const ARCH_ALIAS: Record<string, string> = {
 }
 const ARCH_VALUES = [...new Set(Object.values(ARCH_ALIAS))]
 
-const LWJGL_VERSIONS = ['3.3.3', '3.4.3']
+const LWJGL_VERSIONS = ['3.3.3', '3.4.1', '3.4.3']
 const VERSION_VALUES = [...LWJGL_VERSIONS, 'legacy']
 
-// MC 实际依赖的模块（1.21.x / 26.3+），其余自建产物（nanovg、opengles 等）不进适配列表
+// MC 实际依赖的模块（1.21.x / 26.1–26.2 / 26.3+），其余自建产物（nanovg、opengles 等）不进适配列表
 const MC_MODULES: Record<string, string[]> = {
   '3.3.3': [
     'lwjgl',
@@ -34,6 +34,20 @@ const MC_MODULES: Record<string, string[]> = {
     'lwjgl-opengl',
     'lwjgl-stb',
     'lwjgl-tinyfd',
+  ],
+  // 26.1 与 26.2 的并集（26.2 起多 shaderc/spvc/vma/vulkan；vulkan 只有 Java jar）；没有 sdl
+  '3.4.1': [
+    'lwjgl',
+    'lwjgl-freetype',
+    'lwjgl-glfw',
+    'lwjgl-jemalloc',
+    'lwjgl-openal',
+    'lwjgl-opengl',
+    'lwjgl-shaderc',
+    'lwjgl-spvc',
+    'lwjgl-stb',
+    'lwjgl-tinyfd',
+    'lwjgl-vma',
   ],
   '3.4.3': [
     'lwjgl',
@@ -96,7 +110,10 @@ function nativesFor(libs: Library[], version: string, classifier: string): Libra
   const modules = MC_MODULES[version] ?? []
   return libs.filter((lib) => {
     const p = parts(lib)
-    return p.length === 4 && p[2] === version && modules.includes(p[1]) && lib.name.endsWith(suffix)
+    if (p.length !== 4 || p[2] !== version || !modules.includes(p[1]) || !lib.name.endsWith(suffix)) return false
+    // Android 的 glfw 是 launcher 提供的纯 Java 替身，没有可用 natives；残留的坏包也不下发
+    if (classifier.startsWith('natives-android-') && p[1] === 'lwjgl-glfw') return false
+    return true
   })
 }
 
@@ -110,7 +127,8 @@ const jvmFor = (os: string) => (os === 'android' ? ['-Dorg.lwjgl.opengl.libname=
 
 const envFor = (os: string): Env[] => (os === 'android' ? ANDROID_ENV : [])
 
-// 上游 3.3.3 的 Platform 没有 FREEBSD 分支，core 的 Java jar 必须换成本仓库这份
+// 上游 3.3.3 的 Platform 没有 FREEBSD 分支，core 的 Java jar 必须换成本仓库这份；
+// 3.4.1 / 3.4.3 的上游 Java jar 已带 FREEBSD 分支，直接走 Maven 即可
 function replaceFor(libs: Library[], version: string, os: string): Library[] {
   if (os !== 'freebsd' || version !== '3.3.3') return []
   return javaFor(libs, [`${group()}:lwjgl:${version}`])
