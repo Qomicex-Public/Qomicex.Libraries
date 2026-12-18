@@ -36,7 +36,7 @@
   "versions": {
     "3.3.3": {
       "libraries": [ /* FreeBSD 为 natives + 8 个 3.3.3 Java jar；其他平台只有 natives */ ],
-      "replace":   [ /* 同坐标替换：org.lwjgl:lwjgl:3.3.3（FreeBSD 必须换） */ ],
+      "replace":   [ /* 同坐标覆盖：Android 替身；FreeBSD 3.3.3 的 core jar 也可在这里 */ ],
       "remove":    { "group": "org.lwjgl", "classifierKeep": "natives-freebsd-arm64" },
       "jvm": [], "env": []
     },
@@ -60,11 +60,11 @@
 
 | 字段 | 启动器怎么做 |
 | --- | --- |
-| `libraries` | 原样 append 进 version json 的 `libraries`（url 已改写为 `/file/<path>`） |
-| `remove` | 删掉同 `group` 下带 classifier、且 classifier ≠ `classifierKeep` 的条目；`coordinates` 是要删的坐标列表，支持 `*` glob（`legacy` 用 `org.lwjgl.lwjgl:*` 删掉整个 LWJGL2 组，含 2.9.x 各 nightly 版本和 natives classifier；不会误删 `org.lwjgl` 下的 LWJGL3） |
-| `replace` | 同坐标覆盖（坐标相同、URL 指向本服务的条目）：FreeBSD + 3.3.3 是 core Java jar；Android 每条版本都有一条 `org.lwjgl:lwjgl-glfw:<ver>` → 替身 jar（3.4.1 / 3.4.3 上游 Java jar 已带 FreeBSD 分支，不需要换 core） |
+| `libraries` | 追加目标版本的 Java jar / natives（url 已改写为 `/file/<path>`）；不是简单原样 append——启动器合并后按 `group:artifact[:classifier]` 取最高版本，旧版本（如 1.20.1 version json 里的 3.3.1）会被自动替换，所以服务端不需要枚举旧版本坐标 |
+| `remove` | `group` / `classifierKeep` 用于裁剪非目标平台 natives：删掉同 `group` 下带 classifier、且 classifier ≠ `classifierKeep` 的条目；`coordinates` 是要删的坐标列表，支持 `*` glob（`legacy` 用 `org.lwjgl.lwjgl:*` 删掉整个 LWJGL2 组，含 2.9.x 各 nightly 版本和 natives classifier；不会误删 `org.lwjgl` 下的 LWJGL3） |
+| `replace` | 同坐标覆盖（坐标相同、URL 指向本服务的条目）：Android 每条版本都有 `org.lwjgl:lwjgl-glfw:<ver>` → 替身 jar；FreeBSD 3.3.3 的 core jar 完整模块已在 `libraries`，`replace` 保留 core 同坐标覆盖或留空都可以（不要按旧版本 3.3.1 / 3.3.2 枚举）。3.4.1 / 3.4.3 不替换 Java jar（由 MC 版本 JSON 提供，上游已支持 FreeBSD） |
 
-FreeBSD + 3.3.3 的 `libraries` 除 natives 外还会追加该版本 8 个模块的 Java jar（`lwjgl`、`lwjgl-freetype`、`lwjgl-glfw`、`lwjgl-jemalloc`、`lwjgl-openal`、`lwjgl-opengl`、`lwjgl-stb`、`lwjgl-tinyfd`），启动器按 `group:artifact[:classifier]` 取最高版本即可顶掉 version json 里声明的旧版（3.3.1 / 3.3.2）；不需要在服务端枚举旧版本坐标。桌面 FreeBSD 的 `libraries` 不包含 `lwjgl-glfw-classes` / `lwjgl-lwjglx`（后者只在 `legacy` 里），Android 的替身逻辑不变。
+FreeBSD + 3.3.3 的 `libraries` 除 natives 外还会返回该版本完整的 8 个 3.3.3 Java jar（`lwjgl`、`lwjgl-freetype`、`lwjgl-glfw`、`lwjgl-jemalloc`、`lwjgl-openal`、`lwjgl-opengl`、`lwjgl-stb`、`lwjgl-tinyfd`），启动器按 `group:artifact[:classifier]` 取最高版本即可顶掉 version json 里声明的旧版（如 1.20.1 的 3.3.1）；只换 core 会导致 3.3.1 的 glfw 等模块与 3.3.3 core 混用（如 `GLFWVidMode.wrap` 在 3.3.3 已移除 → `NoSuchMethodError`），所以必须返回完整模块。桌面 FreeBSD 的 `libraries` 不包含 `lwjgl-glfw-classes` / `lwjgl-lwjglx`（后者只在 `legacy` 里），Android 的替身逻辑不变。
 | `jvm` | 追加 JVM 参数；`${render_library}` 由启动器按当前渲染器替换 |
 | `env` | 带 `rules` 的环境变量组，按 `renderer`（`gl4es` / `zink`）挑一组 |
 

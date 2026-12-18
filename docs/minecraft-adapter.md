@@ -186,7 +186,7 @@ org.lwjgl:lwjgl-stb:3.3.3
 org.lwjgl:lwjgl-tinyfd:3.3.3
 ```
 
-上游 3.3.3 的 `Platform` 里没有 `FREEBSD` 分支（会被映射成 LINUX，然后去调 `org.lwjgl.system.linux.DynamicLinkLoader` 的 JNI 符号，而 FreeBSD natives 里没有），所以 core 这一条必须用我们的 jar；其余 7 个模块同版本一起给（`launcher` 按 `group:artifact[:classifier]` 取最高版本会顶掉 version json 里的 3.3.1 / 3.3.2，不用按旧版本号逐条写替换）。`/api/adaptation?os=freebsd&arch=...&version=3.3.3` 已把这 8 个 Java jar 直接放在 `libraries` 里（core 同时保留在 `replace` 中同坐标覆盖）。桌面这里不包含 `lwjgl-glfw-classes` / `lwjgl-lwjglx`（后者只在 `legacy` 里）。
+上游 3.3.3 的 `Platform` 里没有 `FREEBSD` 分支（会被映射成 LINUX，然后去调 `org.lwjgl.system.linux.DynamicLinkLoader` 的 JNI 符号，而 FreeBSD natives 里没有），所以 core 这一条必须用我们的 jar。**只换 core 不够**：1.20.1 的 version json 写的是 3.3.1，启动器 core 的 `check_libs_ver` 按 `group:artifact[:classifier]` 分组取最高版本——若只把 core 顶到 3.3.3，glfw / opengl / openal / stb / tinyfd / jemalloc / freetype 仍是 3.3.1，3.3.1 的 `GLFWVidMode` 会调用 3.3.3 core 里已移除的 `wrap(Class, long, int)` → `NoSuchMethodError`。所以 8 个模块同版本一起给，旧版 3.3.1 / 3.3.2 会被自动淘汰，不用按旧版本号逐条枚举。`/api/adaptation?os=freebsd&arch=...&version=3.3.3` 已把这 8 个 Java jar 放在 `libraries` 里（core 同时保留在 `replace` 中同坐标覆盖，也可留空）。桌面这里不包含 `lwjgl-glfw-classes` / `lwjgl-lwjglx`（后者只在 `legacy` 里）。
 
 ### JVM
 
