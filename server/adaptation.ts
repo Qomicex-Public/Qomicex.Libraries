@@ -63,13 +63,8 @@ const MC_MODULES: Record<string, string[]> = {
   ],
 }
 
-// MC ≤1.12.2：LWJGL2 三件套，groupId 必须全等 org.lwjgl.lwjgl
-const LEGACY_REMOVE = [
-  'org.lwjgl.lwjgl:lwjgl:2.9.3',
-  'org.lwjgl.lwjgl:lwjgl_util:2.9.3',
-  'org.lwjgl.lwjgl:lwjgl-platform:2.9.3',
-]
-const LEGACY_REMOVE_PATTERN = '^org\\.lwjgl\\.lwjgl:.*:2\\.9\\.3(:natives-.*)?$'
+// MC ≤1.12.2：整个 LWJGL2 组都删掉（含 2.9.x 各 nightly 版本与 natives classifier）；core 的 remove.coordinates 支持 * glob
+const LEGACY_REMOVE = ['org.lwjgl.lwjgl:*']
 
 // lwjglx + LWJGL3 的四个 Java jar：1.12 的 version json 里没有 3.3.3 的 Java 侧
 const LEGACY_JAVA = [
@@ -92,7 +87,6 @@ type Remove = {
   group: string
   classifierKeep: string
   coordinates?: string[]
-  pattern?: string
 }
 
 type Entry = {
@@ -134,6 +128,12 @@ function replaceFor(libs: Library[], version: string, os: string): Library[] {
   return javaFor(libs, [`${group()}:lwjgl:${version}`])
 }
 
+// FreeBSD 3.3.3：MC 版本 json 里写的是旧版 3.3.1，同版本 8 个模块 Java jar 一起给，启动器按 group:artifact 取最高版本
+function freebsd333JavaFor(libs: Library[], version: string, os: string): Library[] {
+  if (os !== 'freebsd' || version !== '3.3.3') return []
+  return javaFor(libs, (MC_MODULES['3.3.3'] ?? []).map((m) => `${group()}:${m}:${version}`))
+}
+
 export const routes = new Hono()
 
 routes.get('/api/adaptation', async (c) => {
@@ -169,7 +169,7 @@ routes.get('/api/adaptation', async (c) => {
       os === 'android' ? glfwStub.map((lib) => ({ ...lib, name: `${group()}:lwjgl-glfw:${version}` })) : []
     versions[version] = {
       // 替身同时用两个坐标给出：glfw-classes（新坐标，追加）和 lwjgl-glfw（同坐标覆盖），不依赖启动器理解哪个字段
-      libraries: withOrigin([...natives, ...glfwStub, ...glfwReplace], origin),
+      libraries: withOrigin([...natives, ...freebsd333JavaFor(libs, version, os), ...glfwStub, ...glfwReplace], origin),
       replace: withOrigin([...replaceFor(libs, version, os), ...glfwReplace], origin),
       remove: { group: group(), classifierKeep: classifier },
       jvm: jvmFor(os),
@@ -191,7 +191,6 @@ routes.get('/api/adaptation', async (c) => {
           group: group(),
           classifierKeep: classifier,
           coordinates: LEGACY_REMOVE,
-          pattern: LEGACY_REMOVE_PATTERN,
         },
         jvm: jvmFor(os),
         env: envFor(os),

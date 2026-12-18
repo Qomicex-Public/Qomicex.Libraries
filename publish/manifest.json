@@ -767,6 +767,17 @@
       }
     },
     {
+      "name": "org.lwjgl:lwjgl-glfw:3.4.1",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-glfw/3.4.1/lwjgl-glfw-3.4.1.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-glfw/3.4.1/lwjgl-glfw-3.4.1.jar",
+          "sha1": "2cf745c97d9bb8490de20f0b2232daee701bbf82",
+          "size": 150257
+        }
+      }
+    },
+    {
       "name": "org.lwjgl:lwjgl-glfw:3.4.3",
       "downloads": {
         "artifact": {
@@ -1156,6 +1167,17 @@
           }
         }
       ]
+    },
+    {
+      "name": "org.lwjgl:lwjgl-jemalloc:3.3.3",
+      "downloads": {
+        "artifact": {
+          "path": "lwjgl/lwjgl-jemalloc/3.3.3/lwjgl-jemalloc-3.3.3.jar",
+          "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-jemalloc/3.3.3/lwjgl-jemalloc-3.3.3.jar",
+          "sha1": "b543467b7ff3c6920539a88ee602d34098628be5",
+          "size": 43896
+        }
+      }
     },
     {
       "name": "org.lwjgl:lwjgl-jemalloc:3.4.3",

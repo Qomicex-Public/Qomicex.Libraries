@@ -35,7 +35,7 @@
   "platform": { "os": "freebsd", "arch": "arm64", "classifier": "natives-freebsd-arm64" },
   "versions": {
     "3.3.3": {
-      "libraries": [ /* 直接 append 进 version json 的 libraries */ ],
+      "libraries": [ /* FreeBSD 为 natives + 8 个 3.3.3 Java jar；其他平台只有 natives */ ],
       "replace":   [ /* 同坐标替换：org.lwjgl:lwjgl:3.3.3（FreeBSD 必须换） */ ],
       "remove":    { "group": "org.lwjgl", "classifierKeep": "natives-freebsd-arm64" },
       "jvm": [], "env": []
@@ -48,8 +48,7 @@
       "remove": {
         "group": "org.lwjgl",
         "classifierKeep": "natives-freebsd-arm64",
-        "coordinates": ["org.lwjgl.lwjgl:lwjgl:2.9.3", "org.lwjgl.lwjgl:lwjgl_util:2.9.3", "org.lwjgl.lwjgl:lwjgl-platform:2.9.3"],
-        "pattern": "^org\\.lwjgl\\.lwjgl:.*:2\\.9\\.3(:natives-.*)?$"
+        "coordinates": ["org.lwjgl.lwjgl:*"]
       },
       "jvm": [], "env": []
     }
@@ -62,8 +61,10 @@
 | 字段 | 启动器怎么做 |
 | --- | --- |
 | `libraries` | 原样 append 进 version json 的 `libraries`（url 已改写为 `/file/<path>`） |
-| `remove` | 删掉同 `group` 下带 classifier、且 classifier ≠ `classifierKeep` 的条目；`coordinates` 是精确坐标删除列表（`legacy` 用它删 LWJGL2），`pattern` 是 legacy 的兜底正则 |
+| `remove` | 删掉同 `group` 下带 classifier、且 classifier ≠ `classifierKeep` 的条目；`coordinates` 是要删的坐标列表，支持 `*` glob（`legacy` 用 `org.lwjgl.lwjgl:*` 删掉整个 LWJGL2 组，含 2.9.x 各 nightly 版本和 natives classifier；不会误删 `org.lwjgl` 下的 LWJGL3） |
 | `replace` | 同坐标覆盖（坐标相同、URL 指向本服务的条目）：FreeBSD + 3.3.3 是 core Java jar；Android 每条版本都有一条 `org.lwjgl:lwjgl-glfw:<ver>` → 替身 jar（3.4.1 / 3.4.3 上游 Java jar 已带 FreeBSD 分支，不需要换 core） |
+
+FreeBSD + 3.3.3 的 `libraries` 除 natives 外还会追加该版本 8 个模块的 Java jar（`lwjgl`、`lwjgl-freetype`、`lwjgl-glfw`、`lwjgl-jemalloc`、`lwjgl-openal`、`lwjgl-opengl`、`lwjgl-stb`、`lwjgl-tinyfd`），启动器按 `group:artifact[:classifier]` 取最高版本即可顶掉 version json 里声明的旧版（3.3.1 / 3.3.2）；不需要在服务端枚举旧版本坐标。桌面 FreeBSD 的 `libraries` 不包含 `lwjgl-glfw-classes` / `lwjgl-lwjglx`（后者只在 `legacy` 里），Android 的替身逻辑不变。
 | `jvm` | 追加 JVM 参数；`${render_library}` 由启动器按当前渲染器替换 |
 | `env` | 带 `rules` 的环境变量组，按 `renderer`（`gl4es` / `zink`）挑一组 |
 

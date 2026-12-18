@@ -10,13 +10,13 @@
 
 | 目标平台 | classifier | 删 | 加 | 额外 JVM |
 | --- | --- | --- | --- | --- |
-| FreeBSD x64 | `natives-freebsd-x64` | 所有 `natives-*`（非 freebsd） | 该版本模块的 `natives-freebsd-x64` **+ core 的 Java jar** | 无（可选 `-Dorg.lwjgl.opengl.libname=libGL.so.1`） |
+| FreeBSD x64 | `natives-freebsd-x64` | 所有 `natives-*`（非 freebsd） | 该版本模块的 `natives-freebsd-x64`；3.3.3 另加 8 个 3.3.3 Java jar（`/api/adaptation` 已带） | 无（可选 `-Dorg.lwjgl.opengl.libname=libGL.so.1`） |
 | FreeBSD arm64 | `natives-freebsd-arm64` | 同上 | 同上，换 arm64 | 无 |
 | LoongArch64 | `natives-linux-loongarch64` | 所有 `natives-*`（尤其 `natives-linux`） | 该版本模块的 `natives-linux-loongarch64` | 无（软渲染加 `LIBGL_ALWAYS_SOFTWARE=1`） |
 | Android arm64 | `natives-android-arm64` | 所有 `natives-*` | 该版本模块的 `natives-android-arm64` | `-Dorg.lwjgl.opengl.libname=<渲染器.so>` |
 | Android arm32 / x64 | `natives-android-arm32` / `-x64` | 同上 | 同上 | 同上 |
 
-**Java jar 一般不动**（MC 的 version json 里已经声明了 `org.lwjgl:*` 的 Java jar，从 Mojang CDN / Maven 下就行），**只换 natives**。三个例外：**FreeBSD 还要换 core 的 Java jar**（上游 3.3.3 没有 freebsd 分支）、26.4、≤1.12.2，见对应小节。3.4.1 的 Java jar 直接用 Maven 上游的 3.4.1。26.2 的 core jar 在 Mojang json 里是 `org.lwjgl:lwjgl:3.4.1:unsafe`（没有普通 core jar），这条线未在真机验证，启动器需按 json 里的 classifier 处理。
+**Java jar 一般不动**（MC 的 version json 里已经声明了 `org.lwjgl:*` 的 Java jar，从 Mojang CDN / Maven 下就行），**只换 natives**。例外：**FreeBSD 3.3.3 要整套换成 3.3.3 的 Java jar**（上游 3.3.3 没有 freebsd 分支；`/api/adaptation` 已把 8 个模块 Java jar 直接放进 `libraries`，启动器按 group:artifact[:classifier] 取最高版本即可顶掉 version json 里的旧版 3.3.1 / 3.3.2）、26.4、≤1.12.2，见对应小节。3.4.1 / 3.4.3 桌面不替换 Java jar（26.2 的 core jar 在 Mojang json 里是 `org.lwjgl:lwjgl:3.4.1:unsafe`，这条线未在真机验证，启动器需按 json 里的 classifier 处理）。
 
 ---
 
@@ -173,13 +173,20 @@ org.lwjgl:lwjgl-tinyfd:3.3.3:natives-freebsd-x64
 
 arm64 机器把 `freebsd-x64` 换成 `freebsd-arm64`。
 
-**FreeBSD + 1.21.x 还要换 core 的 Java jar**（26.x 用 3.4.1 / 3.4.3，Mojang / Maven 那份本来就带 FreeBSD，不用换；26.2 的 core 是 `:unsafe` 分类器）：
+**FreeBSD + 1.21.x 还要求整套 3.3.3 Java jar**（26.x 用 3.4.1 / 3.4.3，Mojang / Maven 那份本来就带 FreeBSD，不用换；26.2 的 core 是 `:unsafe` 分类器）：
 
 ```
-org.lwjgl:lwjgl:3.3.3        ← 无 classifier，用本仓库这份
+org.lwjgl:lwjgl:3.3.3
+org.lwjgl:lwjgl-freetype:3.3.3
+org.lwjgl:lwjgl-glfw:3.3.3
+org.lwjgl:lwjgl-jemalloc:3.3.3
+org.lwjgl:lwjgl-openal:3.3.3
+org.lwjgl:lwjgl-opengl:3.3.3
+org.lwjgl:lwjgl-stb:3.3.3
+org.lwjgl:lwjgl-tinyfd:3.3.3
 ```
 
-上游 3.3.3 的 `Platform` 里没有 `FREEBSD` 分支（会被映射成 LINUX，然后去调 `org.lwjgl.system.linux.DynamicLinkLoader` 的 JNI 符号，而 FreeBSD natives 里没有），所以这一条**必须**用我们的 jar。用启动器的同坐标替换：`org.lwjgl:lwjgl:3.3.3` → `https://…/publish/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3.jar`。其余模块的 Java jar 不用动。
+上游 3.3.3 的 `Platform` 里没有 `FREEBSD` 分支（会被映射成 LINUX，然后去调 `org.lwjgl.system.linux.DynamicLinkLoader` 的 JNI 符号，而 FreeBSD natives 里没有），所以 core 这一条必须用我们的 jar；其余 7 个模块同版本一起给（`launcher` 按 `group:artifact[:classifier]` 取最高版本会顶掉 version json 里的 3.3.1 / 3.3.2，不用按旧版本号逐条写替换）。`/api/adaptation?os=freebsd&arch=...&version=3.3.3` 已把这 8 个 Java jar 直接放在 `libraries` 里（core 同时保留在 `replace` 中同坐标覆盖）。桌面这里不包含 `lwjgl-glfw-classes` / `lwjgl-lwjglx`（后者只在 `legacy` 里）。
 
 ### JVM
 
@@ -343,13 +350,12 @@ LWJGL2 的 JNI 只有 x86/x64 汇编路径，arm64 / loongarch / Android 上没�
 ### 删（groupId 必须全等 `org.lwjgl.lwjgl`）
 
 ```
-org.lwjgl.lwjgl:lwjgl:2.9.3
-org.lwjgl.lwjgl:lwjgl_util:2.9.3
-org.lwjgl.lwjgl:lwjgl-platform:2.9.3
-org.lwjgl.lwjgl:lwjgl-platform:2.9.3:natives-windows / natives-linux / natives-osx
+org.lwjgl.lwjgl:*
 ```
 
-> 千万别按 `org.lwjgl` 前缀删 —— LWJGL3 的 `org.lwjgl:lwjgl` 会被一起干掉。
+通配删除整个 LWJGL2 组：`lwjgl:2.9.4-nightly-20150209`、`lwjgl_util:2.9.2-nightly-20140822`、`lwjgl-platform:<版本>` 及其 `natives-*` classifier 都会删掉（`/api/adaptation` 的 `legacy.remove.coordinates` 就是 `["org.lwjgl.lwjgl:*"]`，`remove.coordinates` 支持 `*` glob）。
+
+> 千万别按 `org.lwjgl` 前缀删 —— LWJGL3 的 `org.lwjgl:lwjgl` 会被一起干掉；`org.lwjgl.lwjgl:*` 的 groupId 不同，不会误删 `org.lwjgl:lwjgl:3.3.3` / `lwjglx`。
 
 ### 加（5 个 Java jar + 4 个 natives，全 3.3.3）
 

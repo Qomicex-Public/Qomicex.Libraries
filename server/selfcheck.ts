@@ -24,6 +24,13 @@ const glfwStub333Rel = 'lwjgl/lwjgl-glfw-classes/3.3.3/lwjgl-glfw-classes-3.3.3.
 const core333Rel = 'lwjgl/lwjgl/3.3.3/lwjgl-3.3.3.jar'
 const core341Rel = 'lwjgl/lwjgl/3.4.1/lwjgl-3.4.1.jar'
 const lwjglxRel = 'lwjgl/lwjgl-lwjglx/3.3.3/lwjgl-lwjglx-3.3.3.jar'
+// FreeBSD 3.3.3 补齐全套 8 个模块 Java jar（core 已单独列出）
+const freebsd333Jars = [
+  core333Rel,
+  ...['freetype', 'glfw', 'jemalloc', 'openal', 'opengl', 'stb', 'tinyfd'].map(
+    (m) => `lwjgl/lwjgl-${m}/3.3.3/lwjgl-${m}-3.3.3.jar`,
+  ),
+]
 for (const rel of [
   javaRel,
   loongRel,
@@ -35,9 +42,9 @@ for (const rel of [
   android333Rel,
   androidGlfw333Rel,
   glfwStub333Rel,
-  core333Rel,
   core341Rel,
   lwjglxRel,
+  ...freebsd333Jars,
 ]) {
   await mkdir(dirname(join(root, rel)), { recursive: true })
   await writeFile(join(root, rel), body)
@@ -50,7 +57,7 @@ const origin = 'http://test'
 const json = async (path: string) => (await app.request(origin + path)).json()
 
 const manifest = (await json('/api/manifest.json')) as any
-assert.equal(manifest.libraries.length, 13)
+assert.equal(manifest.libraries.length, 20)
 const byPath = (p: string) => manifest.libraries.find((l: any) => l.downloads.artifact.path === p)
 const loong = byPath(loongRel)
 const x64 = byPath(x64Rel)
@@ -84,8 +91,22 @@ assert.equal(byPath(lwjglxRel).rules, undefined)
 // /api/adaptation
 const fb = (await json('/api/adaptation?os=freebsd&arch=arm64')) as any
 assert.equal(fb.platform.classifier, 'natives-freebsd-arm64')
-assert.equal(fb.versions['3.3.3'].libraries.length, 1)
+assert.equal(fb.versions['3.3.3'].libraries.length, 9) // natives + 8 个 3.3.3 Java jar
 assert.equal(fb.versions['3.3.3'].libraries[0].name, 'org.lwjgl:lwjgl:3.3.3:natives-freebsd-arm64')
+assert.deepEqual(
+  fb.versions['3.3.3'].libraries.slice(1).map((l: any) => l.name),
+  [
+    'org.lwjgl:lwjgl:3.3.3',
+    'org.lwjgl:lwjgl-freetype:3.3.3',
+    'org.lwjgl:lwjgl-glfw:3.3.3',
+    'org.lwjgl:lwjgl-jemalloc:3.3.3',
+    'org.lwjgl:lwjgl-openal:3.3.3',
+    'org.lwjgl:lwjgl-opengl:3.3.3',
+    'org.lwjgl:lwjgl-stb:3.3.3',
+    'org.lwjgl:lwjgl-tinyfd:3.3.3',
+  ],
+)
+assert.ok(fb.versions['3.3.3'].libraries.every((l: any) => !l.name.includes('lwjgl-glfw-classes') && !l.name.includes('lwjglx')))
 assert.equal(fb.versions['3.3.3'].replace[0].name, 'org.lwjgl:lwjgl:3.3.3')
 assert.equal(fb.versions['3.3.3'].remove.classifierKeep, 'natives-freebsd-arm64')
 assert.deepEqual(fb.versions['3.3.3'].jvm, [])
@@ -95,9 +116,9 @@ assert.equal(fb.versions['3.4.1'].libraries[0].name, 'org.lwjgl:lwjgl:3.4.1:nati
 assert.deepEqual(fb.versions['3.4.1'].replace, []) // 3.4.1 上游 Java jar 已带 FreeBSD
 assert.equal(fb.versions['3.4.1'].remove.classifierKeep, 'natives-freebsd-arm64')
 assert.equal(fb.versions['3.4.3'], undefined)
-assert.equal(fb.versions.legacy.libraries.length, 3) // 1 natives + core jar + lwjglx
-assert.ok(fb.versions.legacy.remove.coordinates.includes('org.lwjgl.lwjgl:lwjgl:2.9.3'))
-assert.ok(fb.versions.legacy.remove.pattern.startsWith('^org\\.lwjgl\\.lwjgl:'))
+assert.equal(fb.versions.legacy.libraries.length, 6) // 1 natives + lwjglx + core/glfw/openal/opengl Java jar
+assert.deepEqual(fb.versions.legacy.remove.coordinates, ['org.lwjgl.lwjgl:*'])
+assert.equal(fb.versions.legacy.remove.pattern, undefined)
 
 const fb341 = (await json('/api/adaptation?os=freebsd&arch=arm64&version=3.4.1')) as any
 assert.deepEqual(Object.keys(fb341.versions), ['3.4.1']) // 过滤生效，不带 legacy
