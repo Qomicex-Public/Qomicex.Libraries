@@ -1,0 +1,44 @@
+name: test-runtime-jre8
+
+on:
+  push:
+    branches: [fix/runtime-jre8-flat-layout]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release jre8 assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p runtime-assets
+          gh release download runtime-1.8.0_482 --pattern 'jre8*.tar.xz' --dir runtime-assets
+          ls -l runtime-assets
+      - name: Normalize JRE 8
+        run: |
+          set -euo pipefail
+          bash scripts/runtime-normalize-jre8.sh runtime-assets 8
+      - name: Verify flat paths for all ABIs
+        run: |
+          set -euo pipefail
+          for f in runtime-assets/jre8-bin-*.tar.xz; do
+            base="$(basename "$f")"
+            work="$(mktemp -d)"
+            tar -xJf "$f" -C "$work"
+            test -f "$work/lib/libjli.so"
+            test -f "$work/lib/server/libjvm.so"
+            test -f "$work/lib/jvm.cfg"
+            echo "=== $base $(sha1sum "$f" | cut -d' ' -f1) $(wc -c < "$f") ==="
+            readelf -h "$work/lib/libjli.so" | grep -E 'Class:|Machine:|OS/ABI:'
+            # 确认所有原 lib/<arch>/*.so 都有同名扁平副本
+            archdir="$(ls -d "$work"/lib/*/jli | head -1 | xargs dirname)"
+            for so in "$archdir"/*.so; do
+              test -f "$work/lib/$(basename "$so")"
+            done
+            rm -rf "$work"
+          done
