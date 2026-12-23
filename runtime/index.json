@@ -17,29 +17,29 @@
           "name": "bin",
           "abi": "arm32",
           "file": "jre8-bin-arm32.tar.xz",
-          "sha1": "20881ff394dbeedd374e09a614f3cd8ad66d6f11",
-          "size": 3386520
+          "sha1": "04a7ece3b58c2b45a03c6cfd8a1685a655094c6d",
+          "size": 4684372
         },
         {
           "name": "bin",
           "abi": "arm64",
           "file": "jre8-bin-arm64.tar.xz",
-          "sha1": "cfb6e6b1b7293c3b332acf208f1c640d0fef5005",
-          "size": 4385620
+          "sha1": "c757df1369c0ab2ac5935ec870cce31e53e22f43",
+          "size": 8666144
         },
         {
           "name": "bin",
           "abi": "x86",
           "file": "jre8-bin-x86.tar.xz",
-          "sha1": "0cfc08ef8c8126c19439b0144a2e186ccaa24312",
-          "size": 3912904
+          "sha1": "b7e8363c474b8e16928f40ef678fba2dfce0eec6",
+          "size": 6429424
         },
         {
           "name": "bin",
           "abi": "x64",
           "file": "jre8-bin-x64.tar.xz",
-          "sha1": "bed61ae9de09c829deed6913cb1936321bbd6125",
-          "size": 5522984
+          "sha1": "4d64f36d9e34099bb717f5d96f671be0e835b097",
+          "size": 10706896
         }
       ]
     },
