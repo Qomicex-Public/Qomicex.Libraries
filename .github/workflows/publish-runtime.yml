@@ -15,6 +15,10 @@ on:
         description: '上游 assets 根（含 universal.tar.xz / bin-<arch>.tar.xz）'
         required: false
         default: 'https://raw.githubusercontent.com/ZalithLauncher/ZalithLauncher2/main/ZalithLauncher/src/main/assets/runtimes/jre-'
+      repack_tag:
+        description: '可选：从已有 Release tag 重新打包（如 runtime-25.0.5.1），不重新下载上游'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -36,6 +40,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Download from upstream
+        if: ${{ inputs.repack_tag == '' }}
         run: |
           set -euo pipefail
           mkdir -p runtime-assets
@@ -51,6 +56,34 @@ jobs:
             fi
           done
           ls -l runtime-assets
+
+      - name: Download existing release
+        if: ${{ inputs.repack_tag != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPACK_TAG: ${{ inputs.repack_tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p runtime-assets
+          gh release download "$REPACK_TAG" --pattern 'jre*.tar.xz' --dir runtime-assets
+          ls -l runtime-assets
+
+      - name: Fetch NDK r28 libc++_shared.so
+        if: ${{ inputs.java == '25' }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o /tmp/android-ndk-r28-linux.zip https://dl.google.com/android/repository/android-ndk-r28-linux.zip
+          unzip -q /tmp/android-ndk-r28-linux.zip \
+            'android-ndk-r28/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/*/libc++_shared.so' \
+            -d /tmp/ndk-r28
+          rm -f /tmp/android-ndk-r28-linux.zip
+          echo "ANDROID_NDK_ROOT=/tmp/ndk-r28/android-ndk-r28" >> "$GITHUB_ENV"
+
+      - name: Inject libc++_shared.so (JRE 25)
+        if: ${{ inputs.java == '25' }}
+        run: |
+          set -euo pipefail
+          bash scripts/runtime-add-libcxx.sh runtime-assets "$JAVA_MAJOR" "$ANDROID_NDK_ROOT"
 
       - name: Write NOTICE
         run: |
