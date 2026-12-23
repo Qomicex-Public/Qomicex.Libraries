@@ -91,6 +91,7 @@ Android 特殊处理：不返回 `lwjgl-glfw` natives。`libraries` 里给两条
 
 - `universal` 是架构无关部分（modules、classes、`legal/`），`bin-<abi>` 是原生库；**两个解到同一个目录**才是完整 JRE（对应上游 `universal.tar.xz` + `bin-<arch>.tar.xz`）
 - JRE 25 的 `bin-<abi>` 额外内置 `lib/libc++_shared.so`（NDK r28）：OpenJDK 25 的 `.so` 以共享 libc++ 构建，上游原包漏打，真机上缺少它会导致 `dlopen libjli.so` 失败；`workflow/publish-runtime.yml` 重新发布 JRE 25 时会自动注入
+- JRE 8 的 `bin-<abi>` 在原有 `lib/<arch>/{jli,server|client}` 之外，额外提供与 JRE 17/21/25 一致的扁平兼容路径 `lib/libjli.so`、`lib/server/libjvm.so`、`lib/*.so`、`lib/jvm.cfg`（所有 ABI 解压后的 `.so` 路径一致，`workflow/publish-runtime.yml` 自动生成；原 `lib/<arch>` 保留给 JRE 8 自身按 `OS_ARCH` 查找）
 - `java` 省略 → 返回可用列表；`arch` 接受 `aarch64` / `arm64-v8a` / `armeabi-v7a` / `x86_64` 等别名
 - 二进制托管在本仓库 Release（`runtime-<版本>` tag），`runtime/index.json` 记 sha1/size；`workflow/publish-runtime.yml` 负责镜像新版本
 - 许可：OpenJDK GPLv2+CE，`legal/` 随 `universal` 一起分发，NOTICE 里给了构建仓库与源码提交

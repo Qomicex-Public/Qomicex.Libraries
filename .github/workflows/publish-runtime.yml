@@ -85,6 +85,12 @@ jobs:
           set -euo pipefail
           bash scripts/runtime-add-libcxx.sh runtime-assets "$JAVA_MAJOR" "$ANDROID_NDK_ROOT"
 
+      - name: Normalize JRE 8 flat layout
+        if: ${{ inputs.java == '8' }}
+        run: |
+          set -euo pipefail
+          bash scripts/runtime-normalize-jre8.sh runtime-assets "$JAVA_MAJOR"
+
       - name: Write NOTICE
         run: |
           cat > runtime-assets/NOTICE.txt <<'EOF'
