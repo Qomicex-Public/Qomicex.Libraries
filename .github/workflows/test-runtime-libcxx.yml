@@ -1,0 +1,70 @@
+name: test-runtime-libcxx
+
+on:
+  push:
+    branches: [fix/runtime-jre25-libcxx]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch NDK r28 libc++_shared.so
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o /tmp/android-ndk-r28-linux.zip https://dl.google.com/android/repository/android-ndk-r28-linux.zip
+          unzip -q /tmp/android-ndk-r28-linux.zip \
+            'android-ndk-r28/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/*/libc++_shared.so' \
+            -d /tmp/ndk-r28
+          rm -f /tmp/android-ndk-r28-linux.zip
+          echo "ANDROID_NDK_ROOT=/tmp/ndk-r28/android-ndk-r28" >> "$GITHUB_ENV"
+
+      - name: Download release jre25 assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p runtime-assets
+          gh release download runtime-25.0.5.1 --pattern 'jre25*.tar.xz' --dir runtime-assets
+          ls -l runtime-assets
+
+      - name: Inject libc++_shared.so
+        run: |
+          set -euo pipefail
+          bash scripts/runtime-add-libcxx.sh runtime-assets 25 "$ANDROID_NDK_ROOT"
+
+      - name: Verify archives
+        run: |
+          set -euo pipefail
+          for f in runtime-assets/jre25-bin-*.tar.xz; do
+            base="$(basename "$f")"
+            work="$(mktemp -d)"
+            tar -xJf "$f" -C "$work"
+            test -f "$work/lib/libc++_shared.so"
+            test -f "$work/lib/libjli.so"
+            test -f "$work/lib/server/libjvm.so"
+            echo "=== $base $(sha1sum "$f" | cut -d' ' -f1) $(wc -c < "$f") ==="
+            readelf -h "$work/lib/libc++_shared.so" | grep -E 'Class:|Machine:|OS/ABI:'
+            # 每个 NEEDED 必须是系统库、JRE 自带库，或已注入的 libc++_shared.so
+            system_libs="libc.so libm.so libdl.so liblog.so libandroid.so libz.so libEGL.so libGLESv1_CM.so libGLESv2.so libGLESv3.so libjnigraphics.so libmediandk.so libnativewindow.so libOpenMAXAL.so libOpenSLES.so libstdc++.so libsync.so libvulkan.so libaaudio.so libamidi.so libcamera2ndk.so libneuralnetworks.so libnativehelper.so libcutils.so libutils.so libhardware.so libbinder.so libui.so libgui.so libsigchain.so"
+            provided="$(find "$work" -name '*.so' -type f -printf '%f\n' | sort -u | tr '\n' ' ')"
+            missing=""
+            while IFS= read -r so; do
+              while IFS= read -r lib; do
+                [ -z "$lib" ] && continue
+                case " $system_libs $provided " in
+                  *" $lib "*) ;;
+                  *) missing="$missing $lib" ;;
+                esac
+              done < <(readelf -d "$so" 2>/dev/null | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p')
+            done < <(find "$work" -name '*.so' -type f)
+            if [ -n "$missing" ]; then
+              echo "MISSING NEEDED:$missing"
+              exit 1
+            fi
+            echo "NEEDED ok"
+            rm -rf "$work"
+          done
