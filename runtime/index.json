@@ -140,22 +140,22 @@
           "name": "bin",
           "abi": "arm32",
           "file": "jre25-bin-arm32.tar.xz",
-          "sha1": "22bf20147499340adb4e6db9afcf2c009813c977",
-          "size": 4216848
+          "sha1": "7a330496c8eb272e61853b11fe92c5d95738bdcd",
+          "size": 5722112
         },
         {
           "name": "bin",
           "abi": "arm64",
           "file": "jre25-bin-arm64.tar.xz",
-          "sha1": "d69fde3b9dc4047adb07affb599dc1d3002d4631",
-          "size": 5449904
+          "sha1": "f19eec224dddb689b6da954113c820c7620b860f",
+          "size": 7072980
         },
         {
           "name": "bin",
           "abi": "x64",
           "file": "jre25-bin-x64.tar.xz",
-          "sha1": "fe6b70ad29195ef762842b8db4bfb813a6b43ff3",
-          "size": 6497880
+          "sha1": "dda5ca0b4f74c603bd7a1e7da49a0923f49110bd",
+          "size": 8133080
         }
       ]
     }
