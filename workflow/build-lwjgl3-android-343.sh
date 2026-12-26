@@ -100,17 +100,13 @@ if [ ! -f "$NATIVES/sdl/libSDL3.so" ]; then
   cp -H "$(find /tmp/sdl3-build -name 'libSDL3.so' -type f | head -1)" "$NATIVES/sdl/libSDL3.so"
 fi
 
-# openal / shaderc：直接用 Pojav 的 Android 预编译产物
+# openal：直接用 Pojav 的 Android 预编译产物
 case "$ABI" in arm64) NDK_ABI=arm64-v8a ;; arm32) NDK_ABI=armeabi-v7a ;; x64) NDK_ABI=x86_64 ;; x86) NDK_ABI=x86 ;; esac
 mkdir -p "$NATIVES/openal" "$NATIVES/shaderc"
 curl -sfL -o "$NATIVES/openal/libopenal.so" \
   "https://github.com/PojavLauncherTeam/PojavLauncher/raw/v3_openjdk/app_pojavlauncher/src/main/jniLibs/${NDK_ABI}/libopenal.so" \
   || { echo "::error::openal 下载失败"; exit 1; }
-curl -sfL -o /tmp/shaderc.zip \
-  "https://github.com/PojavLauncherTeam/shaderc/releases/download/v2024.2-pojav/libshaderc-${NDK_ABI}.zip" \
-  || { echo "::error::shaderc 下载失败"; exit 1; }
-unzip -o -j /tmp/shaderc.zip -d "$NATIVES/shaderc" >/dev/null
-[ -f "$NATIVES/shaderc/libshaderc.so" ] || mv "$NATIVES/shaderc"/*.so "$NATIVES/shaderc/libshaderc.so" 2>/dev/null || true
+ANDROID_NDK_HOME="$NDK" bash "$ROOT/workflow/build-shaderc-android.sh" "$NDK_ABI" "$NATIVES/shaderc/libshaderc.so"
 
 # spvc（SPIRV-Cross C API）：MC 26.4 默认 Vulkan，反射/交叉编译要用
 if [ ! -f "$NATIVES/spvc/libspirv-cross.so" ]; then
