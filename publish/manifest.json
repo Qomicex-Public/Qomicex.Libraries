@@ -3033,8 +3033,8 @@
         "artifact": {
           "path": "lwjgl/lwjgl-shaderc-natives-android-arm32/3.4.3/lwjgl-shaderc-natives-android-arm32-3.4.3.jar",
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-shaderc-natives-android-arm32/3.4.3/lwjgl-shaderc-natives-android-arm32-3.4.3.jar",
-          "sha1": "9706aac2887b91c43525ea94bc8c3ae905c69d52",
-          "size": 2228170
+          "sha1": "0189dd93678e0e5f2438ae79fa52654587bfa952",
+          "size": 2625601
         }
       },
       "rules": [
@@ -3093,8 +3093,8 @@
         "artifact": {
           "path": "lwjgl/lwjgl-shaderc-natives-android-arm64/3.4.3/lwjgl-shaderc-natives-android-arm64-3.4.3.jar",
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-shaderc-natives-android-arm64/3.4.3/lwjgl-shaderc-natives-android-arm64-3.4.3.jar",
-          "sha1": "8b7a11ad05937072017f0e744418cded1292c4c6",
-          "size": 2468843
+          "sha1": "be7d8d142b6305c21c77fd9e98dd141d897f88d1",
+          "size": 2868443
         }
       },
       "rules": [
@@ -3153,8 +3153,8 @@
         "artifact": {
           "path": "lwjgl/lwjgl-shaderc-natives-android-x64/3.4.3/lwjgl-shaderc-natives-android-x64-3.4.3.jar",
           "url": "https://raw.githubusercontent.com/Qomicex-Public/Qomicex.Libraries/main/publish/lwjgl/lwjgl-shaderc-natives-android-x64/3.4.3/lwjgl-shaderc-natives-android-x64-3.4.3.jar",
-          "sha1": "3791af851234e83f143c6e5b5bec96311844d514",
-          "size": 2666209
+          "sha1": "ef0bc07f474eeee244a15d34406fa3111f476c39",
+          "size": 3042234
         }
       },
       "rules": [

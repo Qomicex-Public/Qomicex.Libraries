@@ -141,11 +141,15 @@ for dir in "${!DIR_LIB[@]}"; do
   out="$ROOT/publish/${LIB_NAME}/${artifact}/${LIB_VERSION}"
   mkdir -p "$out"
   manifest_for "$lib" "$OUT_ARCH"
+  notices=()
+  if [ "$lib" = lwjgl-shaderc ] && [ -d "$dir/META-INF/licenses" ]; then
+    notices+=(META-INF/licenses)
+  fi
   ( cd "$dir" \
     && sha1_of "$libfile" > "$libfile.sha1" \
     && rev_for "$lib" > "$libfile.git" \
     && jar cfm "$out/${artifact}-${LIB_VERSION}.jar" "$ROOT/jar-manifest.txt" \
-         "$libfile" "$libfile.sha1" "$libfile.git" \
+         "$libfile" "$libfile.sha1" "$libfile.git" "${notices[@]}" \
          $(ls *."$EXT"* 2>/dev/null | grep -v "^${libfile}\(\.sha1\|\.git\)\?$" || true) )
   echo "published ${artifact}/${LIB_VERSION} <- ${libfile} (+.sha1 +.git, dir=$(basename "$dir"))"
   found=$((found + 1))
