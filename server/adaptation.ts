@@ -121,13 +121,6 @@ const jvmFor = (os: string) => (os === 'android' ? ['-Dorg.lwjgl.opengl.libname=
 
 const envFor = (os: string): Env[] => (os === 'android' ? ANDROID_ENV : [])
 
-// 上游 3.3.3 的 Platform 没有 FREEBSD 分支，core 的 Java jar 必须换成本仓库这份；
-// 3.4.1 / 3.4.3 的上游 Java jar 已带 FREEBSD 分支，直接走 Maven 即可
-function replaceFor(libs: Library[], version: string, os: string): Library[] {
-  if (os !== 'freebsd' || version !== '3.3.3') return []
-  return javaFor(libs, [`${group()}:lwjgl:${version}`])
-}
-
 // FreeBSD 3.3.3：MC 版本 json 里写的是旧版 3.3.1，同版本 8 个模块 Java jar 一起给，启动器按 group:artifact 取最高版本
 function freebsd333JavaFor(libs: Library[], version: string, os: string): Library[] {
   if (os !== 'freebsd' || version !== '3.3.3') return []
@@ -167,10 +160,11 @@ routes.get('/api/adaptation', async (c) => {
     const glfwStub = os === 'android' ? javaFor(libs, [`${group()}:lwjgl-glfw-classes:${version}`]) : []
     const glfwReplace =
       os === 'android' ? glfwStub.map((lib) => ({ ...lib, name: `${group()}:lwjgl-glfw:${version}` })) : []
+    const freebsdJava = freebsd333JavaFor(libs, version, os)
     versions[version] = {
       // 替身同时用两个坐标给出：glfw-classes（新坐标，追加）和 lwjgl-glfw（同坐标覆盖），不依赖启动器理解哪个字段
-      libraries: withOrigin([...natives, ...freebsd333JavaFor(libs, version, os), ...glfwStub, ...glfwReplace], origin),
-      replace: withOrigin([...replaceFor(libs, version, os), ...glfwReplace], origin),
+      libraries: withOrigin([...natives, ...freebsdJava, ...glfwStub, ...glfwReplace], origin),
+      replace: withOrigin([...freebsdJava, ...glfwReplace], origin),
       remove: { group: group(), classifierKeep: classifier },
       jvm: jvmFor(os),
       env: envFor(os),

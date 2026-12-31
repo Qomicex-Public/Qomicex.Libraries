@@ -27,12 +27,9 @@ public class Sys {
 			throw new IllegalStateException("Unable to initialize GLFW");
 	}
 
-	/**
-	 * GLFW automatically recomputes the time via
-	 * {@link GLFW#glfwGetTimerValue()}, no need to divide the frequency
-	 * 
-	 * @return 1
-	 */
+	// GLFW 原始计数的频率取决于平台，LWJGL 2 调用方按每秒 1000 个刻度换算。
+	private static final long START_NANOS = System.nanoTime();
+
 	public static long getTimerResolution() {
 		return 1000;
 	}
@@ -47,7 +44,7 @@ public class Sys {
 	 * @return the current hi-res time, in ticks (always >= 0)
 	 */
 	public static long getTime() {
-		return GLFW.glfwGetTimerValue();
+		return (System.nanoTime() - START_NANOS) / 1_000_000L;
 	}
 
 	public static long getNanoTime() {

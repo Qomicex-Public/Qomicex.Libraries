@@ -88,9 +88,12 @@ GL_SO="$(find /tmp/pkgs-$ARCH/libglvnd -name 'libGL.so' | head -1)"
 [ -n "$GL_SO" ] && { sudo mkdir -p /usr/local/lib; sudo cp -H "$GL_SO" /usr/local/lib/libGL.so; }
 
 # ---------- 5. 构建 ----------
-LWJGL_BUILD_ARCH="$ARCH" LWJGL_BUILD_OFFLINE=true \
+JAVA_JARS=1 LWJGL_BUILD_ARCH="$ARCH" LWJGL_BUILD_OFFLINE=true \
   PLATFORM=freebsd PLATFORM_ARCH="$ARCH" OUT_ARCH="$OUT" EXT=so \
-  KEEP="${KEEP:-egl glfw vulkan opengl opengles stb freetype jemalloc tinyfd}" \
+  KEEP="${KEEP:-egl glfw openal vulkan opengl opengles stb freetype jemalloc tinyfd}" \
   SHIP="${SHIP:-lwjgl lwjgl-glfw lwjgl-opengl lwjgl-openal lwjgl-stb lwjgl-freetype lwjgl-jemalloc lwjgl-tinyfd}" \
   ANT_EXTRA="-Dplatform=freebsd" \
   bash "$ROOT/workflow/build-lwjgl3.sh"
+if [ "$ARCH" = x64 ]; then
+  bash "$ROOT/workflow/build-lwjglx-333.sh" "$ROOT/publish/${LIB_NAME:-lwjgl}"
+fi

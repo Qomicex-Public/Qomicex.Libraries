@@ -755,3 +755,26 @@ index 3dcef01..1e34699 100644
  
  #if !defined(_WIN32) && ( defined(__GNUC__) || defined(__clang__) )
  #if !defined(_GNU_SOURCE)
+diff --git a/modules/lwjgl/openal/src/main/java/org/lwjgl/openal/ALC.java b/modules/lwjgl/openal/src/main/java/org/lwjgl/openal/ALC.java
+--- a/modules/lwjgl/openal/src/main/java/org/lwjgl/openal/ALC.java
++++ b/modules/lwjgl/openal/src/main/java/org/lwjgl/openal/ALC.java
+@@ -63,4 +63,5 @@
+         String libName;
+         switch (Platform.get()) {
++            case FREEBSD:
+             case LINUX:
+             case MACOSX:
+diff --git a/modules/lwjgl/opengl/src/main/java/org/lwjgl/opengl/GL.java b/modules/lwjgl/opengl/src/main/java/org/lwjgl/opengl/GL.java
+--- a/modules/lwjgl/opengl/src/main/java/org/lwjgl/opengl/GL.java
++++ b/modules/lwjgl/opengl/src/main/java/org/lwjgl/opengl/GL.java
+@@ -98,4 +98,5 @@
+         SharedLibrary GL;
+         switch (Platform.get()) {
++            case FREEBSD:
+             case LINUX:
+                 GL = Library.loadNative(GL.class, "org.lwjgl.opengl", Configuration.OPENGL_LIBRARY_NAME, "libGLX.so.0", "libGL.so.1", "libGL.so");
+@@ -132,3 +133,4 @@
+                     switch (Platform.get()) {
++                        case FREEBSD:
+                         case LINUX:
+                             GetProcAddress = library.getFunctionAddress("glXGetProcAddress");
