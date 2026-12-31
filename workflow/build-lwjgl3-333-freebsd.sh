@@ -20,9 +20,6 @@ export LWJGL_SRC="${LWJGL_SRC:-$ROOT/src/lwjgl3-333}"
 [ -d "$LWJGL_SRC" ] || { echo "::error::没有 3.3.3 源码"; exit 1; }
 git -c safe.directory='*' -C "$LWJGL_SRC" apply --ignore-whitespace "$ROOT/patches/lwjgl3-333-freebsd.patch"
 
-core=modules/lwjgl/core/src/main/java/org/lwjgl
-cp "$ROOT/src/lwjgl3-android/$core"/{LWJGLException,BufferUtils}.java "$LWJGL_SRC/$core/"
-
 NATIVES="$LWJGL_SRC/bin/libs/native/freebsd/$ARCH"
 mkdir -p "$NATIVES/org/lwjgl"/{glfw,openal,freetype,jemalloc}
 
@@ -91,12 +88,28 @@ GL_SO="$(find /tmp/pkgs-$ARCH/libglvnd -name 'libGL.so' | head -1)"
 [ -n "$GL_SO" ] && { sudo mkdir -p /usr/local/lib; sudo cp -H "$GL_SO" /usr/local/lib/libGL.so; }
 
 # ---------- 5. 构建 ----------
-JAVA_JARS=1 LWJGL_BUILD_ARCH="$ARCH" LWJGL_BUILD_OFFLINE=true \
+JAVA_JARS=0 LWJGL_BUILD_ARCH="$ARCH" LWJGL_BUILD_OFFLINE=true \
   PLATFORM=freebsd PLATFORM_ARCH="$ARCH" OUT_ARCH="$OUT" EXT=so \
   KEEP="${KEEP:-egl glfw openal vulkan opengl opengles stb freetype jemalloc tinyfd}" \
   SHIP="${SHIP:-lwjgl lwjgl-glfw lwjgl-opengl lwjgl-openal lwjgl-stb lwjgl-freetype lwjgl-jemalloc lwjgl-tinyfd}" \
   ANT_EXTRA="-Dplatform=freebsd" \
   bash "$ROOT/workflow/build-lwjgl3.sh"
+# 上游 Java 包缺少 LWJGLX 依赖的 LWJGLException、ALCdevice 和旧版 GL 重载。
+# 保留已有兼容层，仅从本次编译结果更新平台分派类及其内部类。
+out="$ROOT/publish/${LIB_NAME:-lwjgl}"
+for module in lwjgl lwjgl-{glfw,openal,opengl,stb,freetype,jemalloc,tinyfd}; do
+  rel="$module/3.3.3/$module-3.3.3.jar"
+  if [ "$out" != "$ROOT/publish/lwjgl" ]; then
+    mkdir -p "$out/$module/3.3.3"
+    cp "$ROOT/publish/lwjgl/$rel" "$out/$rel"
+  fi
+done
+update_dispatch() (
+  cd "$LWJGL_SRC/bin/classes/lwjgl/$1"
+  jar uf "$out/lwjgl-$1/3.3.3/lwjgl-$1-3.3.3.jar" "org/lwjgl/$1/$2.class" "org/lwjgl/$1/$2"'$'*.class
+)
+update_dispatch opengl GL
+update_dispatch openal ALC
 if [ "$ARCH" = x64 ]; then
-  bash "$ROOT/workflow/build-lwjglx-333.sh" "$ROOT/publish/${LIB_NAME:-lwjgl}"
+  bash "$ROOT/workflow/build-lwjglx-333.sh" "$out"
 fi
