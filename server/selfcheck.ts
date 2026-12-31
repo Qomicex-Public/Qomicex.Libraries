@@ -107,7 +107,7 @@ assert.deepEqual(
   ],
 )
 assert.ok(fb.versions['3.3.3'].libraries.every((l: any) => !l.name.includes('lwjgl-glfw-classes') && !l.name.includes('lwjglx')))
-assert.equal(fb.versions['3.3.3'].replace[0].name, 'org.lwjgl:lwjgl:3.3.3')
+assert.deepEqual(fb.versions['3.3.3'].replace, fb.versions['3.3.3'].libraries.slice(1))
 assert.equal(fb.versions['3.3.3'].remove.classifierKeep, 'natives-freebsd-arm64')
 assert.deepEqual(fb.versions['3.3.3'].jvm, [])
 assert.deepEqual(Object.keys(fb.versions), ['3.3.3', '3.4.1', 'legacy'])

@@ -112,11 +112,11 @@ fi
 
 file /tmp/pkgs/glfw/usr/local/lib/libglfw.so.3 /tmp/pkgs/openal-soft/usr/local/lib/libopenal.so.1
 
-# 4. 构建（glfw/openal 由上面预编译包提供，所以编译阶段只留 core/opengl/stb）
+# 预编译的 GLFW/OpenAL 不包含 LWJGL 的 JNI 入口，绑定集合须与 x64 保持一致。
 # 在 Linux 主机上 ant 会检测成 platform=linux，必须显式 -Dplatform=freebsd 才走 FreeBSD 的构建脚本。
 LWJGL_BUILD_ARCH=arm64 LWJGL_BUILD_OFFLINE=true \
   PLATFORM=freebsd PLATFORM_ARCH=arm64 OUT_ARCH=freebsd-arm64 EXT=so \
-  KEEP="${KEEP:-egl sdl shaderc jemalloc freetype spvc vma opengl stb vulkan tinyfd}" \
+  KEEP="${KEEP:-egl glfw openal sdl shaderc jemalloc freetype spvc vma opengl stb vulkan tinyfd}" \
   SHIP="${SHIP:-lwjgl lwjgl-glfw lwjgl-sdl lwjgl-shaderc lwjgl-jemalloc lwjgl-freetype lwjgl-spvc lwjgl-vma lwjgl-openal lwjgl-opengl lwjgl-stb lwjgl-tinyfd}" \
   ANT_EXTRA="-Dplatform=freebsd" \
   bash "$ROOT/workflow/build-lwjgl3.sh"

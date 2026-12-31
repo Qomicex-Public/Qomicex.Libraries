@@ -137,10 +137,20 @@ jobs:
         env:
           ARCH: ${{ matrix.arch }}
           LWJGL_SRC: ${{ github.workspace }}/src/lwjgl3-333
-        run: bash workflow/build-lwjgl3-333-freebsd.sh
+          LIB_NAME: lwjgl-freebsd-build
+        run: |
+          bash workflow/build-lwjgl3-333-freebsd.sh
+          python3 workflow/verify-lwjgl3-333-freebsd.py "publish/$LIB_NAME" "$ARCH"
+          mkdir -p dist/lwjgl
+          cp -R publish/"$LIB_NAME"/*-natives-freebsd-"$ARCH" dist/lwjgl/
+          if [ "$ARCH" = x64 ]; then
+            for module in lwjgl lwjgl-{glfw,openal,opengl,stb,freetype,jemalloc,tinyfd,lwjglx}; do
+              cp -R "publish/$LIB_NAME/$module" dist/lwjgl/
+            done
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
           name: lwjgl333-freebsd-${{ matrix.arch }}
-          path: publish/lwjgl/*natives-freebsd-${{ matrix.arch }}/3.3.3/
+          path: dist/
           if-no-files-found: error
